@@ -1,0 +1,8 @@
+<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prueba de conexión</title>
+<style>body{font:18px/1.5 system-ui;margin:0;padding:24px;background:#e5281b;color:#fff}li{margin:8px 0}</style><h1>Prueba de conexión</h1><p>Espera 12 segundos y haz una captura.</p><ul id="l"></ul>
+<script src="lib/peerjs.min.js"></script><script src="libre.js?v=3"></script><script>
+const L=document.getElementById('l'),fila=t=>{const e=document.createElement('li');e.textContent=t+': probando…';L.append(e);return r=>e.textContent=t+': '+r};
+for(const u of AOJO.mq){const r=fila(u.replace(/^wss:\/\/|\/mqtt$/g,'')),t0=Date.now(),k=Math.random();let ok=0,c;c=AOJO.mqtt(u,'aojo26/prueba'+k,m=>{if(m.k===k){ok=1;r('bien, '+(Date.now()-t0)+' ms')}},()=>{r('conecta');c.manda({k})});setTimeout(()=>{if(!ok)r('no va')},12000)}
+{const r=fila('PeerJS'),p=new Peer();p.on('open',()=>r('bien'));p.on('error',e=>r('error '+e.type))}
+{const r=fila('Conexión directa'),s=new Set,c=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});c.createDataChannel('x');c.onicecandidate=e=>{if(e.candidate)s.add(e.candidate.type)};c.createOffer().then(o=>c.setLocalDescription(o));setTimeout(()=>r([...s].join(', ')||'bloqueada'),8000)}
+</script></html>

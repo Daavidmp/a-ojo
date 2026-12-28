@@ -2,7 +2,7 @@
 // cualquier red) y conexión directa con PeerJS (más rápida cuando la red deja). Basta con que una funcione.
 {
 const app=/androidplatform\.net$/.test(location.hostname);
-const MAX=8,opts=self.AOJO_PEER||{},MQ=self.AOJO_MQTT||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const MAX=8,opts=self.AOJO_PEER||{},MQ=self.AOJO_MQTT||['wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 /* cliente MQTT 3.1.1 mínimo: conectar, suscribirse a un tema y publicar */
 function mqtt(url,tema,llega,listo){
   const E=new TextEncoder,D=new TextDecoder;let ws,ok=false,fin=false,buf=new Uint8Array(0),ping,espera=1000;
@@ -69,7 +69,7 @@ async function scan(listo,plan){
   const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});
   const mira=()=>{if(!vivo)return;if(v.videoWidth){const k=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight));c.width=v.videoWidth*k;c.height=v.videoHeight*k;x.drawImage(v,0,0,c.width,c.height);const r=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);if(r&&/sala-[a-z]{4}/i.test(r.data)){fin();return listo(r.data)}}setTimeout(mira,120)};mira();
 }
-self.AOJO={app,link:app?'https://daavidmp.github.io/a-ojo/':location.origin+location.pathname.replace(/index\.html$/,''),scan};
+self.AOJO={app,link:app?'https://daavidmp.github.io/a-ojo/':location.origin+location.pathname.replace(/index\.html$/,''),scan,mqtt,mq:MQ};
 
 /* instalar desde el navegador */
 if(!app){
