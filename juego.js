@@ -274,7 +274,7 @@ function localForm(){
 const seg=(k,o)=>`<div class="seg ${o.length>3?'f':''}" data-k="${k}">${o.map(([v,t])=>`<button data-v="${v}" aria-pressed="${String(conf[k])===String(v)}">${t}</button>`).join('')}</div>`;
 const cuantos=()=>CAT.filter((p,i)=>conf.c==='mix'||(TEMAS[conf.c]?TEMAS[conf.c](p,i):conf.c==='low'?p[2]<=65:p[2]>=140)).length;
 const settings=()=>`<div class="set" id="setb"><div><b>Productos</b>${seg('c',[['mix','De todo'],['super','Súper'],['high','Caprichos'],['coches','Coches'],['viajes','Entradas'],['vivo','Súper infinito']])}</div>
- <p style="font-size:14px;margin:-6px 0 0" id="cua">${conf.c==='vivo'?(vivos.length?`${vivos.length} productos recién bajados de Open Prices`:cargando?'Bajando productos de Open Prices…':'Productos nuevos cada vez, de precios que la gente apunta en los súper'):cuantos()+' productos, todos con foto real'}</p>
+ <p style="font-size:14px;margin:-6px 0 0" id="cua">${conf.c==='vivo'?(vivos.length?`${vivos.length} productos recién bajados de Open Prices`:cargando?'Bajando productos de Open Prices…':'Productos nuevos cada vez, de precios que la gente apunta en los súper'):cuantos()+' productos, todos con foto real. <a href="fotos.html" target="_blank" style="color:inherit">Créditos</a>'}</p>
  <div><b>Rondas</b>${seg('n',[[5,'5'],[7,'7'],[10,'10']])}</div>
  <div><b>Tiempo para pensar</b>${seg('t',[[20,'20 s'],[30,'30 s'],[45,'45 s']])}</div></div>`;
 function bindSet(){const b=$('#setb');if(!b)return;b.onclick=e=>{const x=e.target.closest('.seg button');if(!x)return;const k=x.parentNode.dataset.k;conf[k]=k==='c'?x.dataset.v:+x.dataset.v;snd.key();if(conf.c==='vivo'&&vivos.length<30)bajaVivos();redrawSet()}}
