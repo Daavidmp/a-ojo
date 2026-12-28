@@ -107,9 +107,9 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 .tag::before{content:"";position:absolute;top:14px;left:50%;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--bg)}
 .tag svg{width:min(100%,230px);display:block;margin:0 auto 8px}
 .code{font:400 40px/1 var(--big);letter-spacing:.1em;margin-right:-.1em}
-.seats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.seats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .seat{text-align:center;border-radius:20px;padding:12px 6px;background:#0002;min-height:128px;display:grid;place-content:center;justify-items:center;gap:6px;font-weight:700}
-.seat.on{background:var(--yel);color:var(--ink);animation:pop .45s both}.seat img{width:66px}.seat span{overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.seat.on{background:var(--yel);color:var(--ink);animation:pop .45s both}.seat img{width:54px}.seat span{font-size:14px}.seat span{overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .seat i{width:44px;height:44px;border-radius:50%;border:3px dashed currentColor;opacity:.6;animation:spin 9s linear infinite}
 .set{background:var(--pap);color:var(--ink);border-radius:22px;padding:18px;display:grid;gap:14px}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
@@ -150,7 +150,7 @@ body:has(.rnd) #snd{display:none}.full{display:grid;place-content:center;justify
 /* resultado */
 .rev{width:100%;max-width:760px;margin:auto;padding:14px max(16px,3vw) 70px;display:grid;gap:14px}
 .rev .hd{display:flex;gap:14px;align-items:center}.rev .hd img{width:76px}.rev h2{font-size:clamp(19px,5vw,28px)}
-.rul{position:relative;height:250px;margin:0 6px}
+.rul{position:relative;height:300px;margin:0 6px}
 .rul .ln{position:absolute;left:0;right:0;bottom:34px;height:14px;border-radius:7px;background:repeating-linear-gradient(90deg,#0004 0 2px,#0000 2px 5%),#fff5}
 .fr{position:absolute;bottom:26px;height:30px;background:#26b955;border:3px solid #fff;border-radius:9px;transform:scaleX(0);animation:fr .5s 2.3s cubic-bezier(.3,1.6,.5,1) forwards}@keyframes fr{to{transform:none}}
 .frl{position:absolute;bottom:0;translate:-50%;font-weight:800;font-size:14px;white-space:nowrap;animation:up .4s 2.6s both}
@@ -176,11 +176,11 @@ body:has(.rnd) #snd{display:none}.full{display:grid;place-content:center;justify
 .acts{display:grid;gap:10px;max-width:480px;width:100%;justify-self:center}
 </style>
 <script src="lib/peerjs.min.js"></script>
-<script src="libre.js"></script>
+<script src="libre.js?v=2"></script>
 <script src="lib/qrcode.js"></script>
 <script src="lib/confetti.js" async></script>
-<script src="dibujos.js"></script>
-<script src="catalogo.js"></script>
-<script src="voz.js"></script>
-<script src="juego.js"></script>
+<script src="dibujos.js?v=2"></script>
+<script src="catalogo.js?v=2"></script>
+<script src="voz.js?v=2"></script>
+<script src="juego.js?v=2"></script>
 </body></html>
