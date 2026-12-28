@@ -31,7 +31,7 @@ function join(name){
   const llega=m=>{if(dead||!m||typeof m.p!=='string'||m.p===yo||m.p.length>40)return;const n=Date.now();
     if(m.bye){idos.set(m.p,n);if(gente.delete(m.p))avisa();return}
     if(!m.d||typeof m.d!=='object'||n-(idos.get(m.p)||0)<5000)return;const a=gente.get(m.p),q=+m.q||0;if(a&&q<=a.q)return;
-    const s=JSON.stringify(m.d);if(s.length>6000||!a&&gente.size>=MAX)return;if(a&&a.s===s){a.t=n;a.q=q;return}
+    const s=JSON.stringify(m.d);if(s.length>14000||!a&&gente.size>=MAX)return;if(a&&a.s===s){a.t=n;a.q=q;return}
     gente.set(m.p,{d:m.d,s,q,t:n,up:n});if(!a)manda(yoSoy());avisa()};
   const cable=c=>{con.set(c,1);c.on('open',()=>{vistos.add(c.peer);try{c.send(yoSoy())}catch{}});c.on('data',llega);const f=()=>con.delete(c);c.on('close',f);c.on('error',f)};
   const llama=j=>{const id=pre+j;if(j===slot||!peer||peer.destroyed||peer.disconnected||[...con.keys()].some(c=>c.peer===id&&(c.open||Date.now()-c.t0<9000)))return;const c=peer.connect(id,{reliable:true,serialization:'json'});if(c){c.t0=Date.now();cable(c)}};
