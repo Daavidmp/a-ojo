@@ -2,14 +2,15 @@
 // cualquier red) y conexión directa con PeerJS (más rápida cuando la red deja). Basta con que una funcione.
 {
 const app=/androidplatform\.net$/.test(location.hostname);
-const MAX=8,opts=self.AOJO_PEER||{},MQ=self.AOJO_MQTT||['wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const MAX=8,opts=self.AOJO_PEER||{},MQ=self.AOJO_MQTT||['wss://public:public@public.cloud.shiftr.io','wss://mqtt.eclipseprojects.io/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 /* cliente MQTT 3.1.1 mínimo: conectar, suscribirse a un tema y publicar */
-function mqtt(url,tema,llega,listo){
+function mqtt(dir,tema,llega,listo){
+  const [,cred,resto]=/^wss?:\/\/(?:([^@\/]+)@)?(.*)$/.exec(dir),url=dir.slice(0,dir.indexOf('//')+2)+resto,[usu,cla]=(cred||'').split(':');
   const E=new TextEncoder,D=new TextDecoder;let ws,ok=false,fin=false,buf=new Uint8Array(0),ping,espera=1000;
   const str=s=>{const b=E.encode(s);return[b.length>>8,b.length&255,...b]};
   const paq=(t,c)=>{let n=c.length;const l=[];do{let x=n%128;n=Math.floor(n/128);if(n)x|=128;l.push(x)}while(n);if(ws.readyState===1)ws.send(new Uint8Array([t,...l,...c]))};
   const abre=()=>{if(fin)return;try{ws=new WebSocket(url,'mqtt')}catch{return}ws.binaryType='arraybuffer';buf=new Uint8Array(0);
-    ws.onopen=()=>paq(0x10,[...str('MQTT'),4,2,0,60,...str('aojo'+Math.random().toString(36).slice(2,14))]);
+    ws.onopen=()=>paq(0x10,[...str('MQTT'),4,cred?0xC2:2,0,60,...str('aojo'+Math.random().toString(36).slice(2,14)),...(cred?[...str(usu),...str(cla)]:[])]);
     ws.onmessage=e=>{const n=new Uint8Array(e.data),u=new Uint8Array(buf.length+n.length);u.set(buf);u.set(n,buf.length);buf=u;
       for(;;){if(buf.length<2)return;let i=1,m=1,l=0,x;do{if(i>=buf.length)return;x=buf[i++];l+=(x&127)*m;m*=128}while(x&128);if(buf.length<i+l)return;
         const t=buf[0]>>4,c=buf.slice(i,i+l);buf=buf.slice(i+l);
