@@ -7,12 +7,139 @@ const TAB={1:[3],2:[3,1],3:[3,2,1],4:[3,2,1,0]};
 // puntos por puesto: a cada uno, según cuántos lo han hecho mejor
 const rango=v=>v.map(x=>x==null?0:TAB[v.length][v.filter(y=>y!=null&&y>x).length]);
 const coma=(n,d=2)=>n.toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
+const llano=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,'').replace(/^(un|una|el|la|los|las|unos|unas) /,'').trim();
+// quién ha respondido ya en esta etapa: su acción, null si falta, undefined si se ha ido
+const etapa=(x,e)=>x.pl.map((_,i)=>{const q=x.peer(i);return q?q.ac&&q.ac.q===x.r*100+e?q.ac:null:undefined});
 const TONO=[392,494,587,784,988,1175];
 // regla con el blanco en el centro y cada jugador donde cayó
 const regla=(x,err,txt,tope)=>`<div class="rul dia"><div class="ln"></div><div class="blanco"></div>${err.map((e,i)=>[e,i]).filter(o=>o[0]!=null).sort((a,b)=>a[0]-b[0]).map(([e,i],j)=>`<div class="pin" style="left:${50+Math.max(-1,Math.min(1,e/tope))*42}%;animation-delay:${.3+j*.35}s"><i style="height:${[10,72,134,196][j%4]}px"></i><div style="bottom:${[7,69,131,193][j%4]}px">${im('p_'+x.pl[i].a)}<span>${txt[i]}</span></div></div>`).join('')}</div>`;
 
 const J={
 ojo:{n:'A ojo',lema:'Acierta el precio de cosas de verdad',c:['#e5281b','#fff','#ffd21c'],ic:'cart',min:1},
+
+impostor:{n:'El impostor',lema:'Uno no sabe la palabra. ¿Quién es?',reglas:'Todos veis la misma palabra menos uno, el impostor, que solo sabe el tema. Por turnos, dad una pista de pocas palabras. Luego votáis. Si le pilláis, aún puede salvarse adivinando la palabra.',c:['#5b2a9d','#fff','#ffd21c'],ic:'masks',min:3,t:30,rondas:3,mus:'pensar',nuevo:1,etapas:1,siempre:true,
+ T:{'Comida':'pizza,paella,sushi,tortilla,helado,hamburguesa,croqueta,sopa,chocolate,queso,sandía,churros','Animales':'elefante,pingüino,tiburón,gato,serpiente,caballo,araña,delfín,gallina,mono,tortuga,murciélago','Sitios':'playa,hospital,aeropuerto,cárcel,gimnasio,cine,colegio,desierto,iglesia,ascensor,discoteca,supermercado','Trabajos':'bombero,dentista,camarero,piloto,payaso,policía,profesor,peluquero,astronauta,espía,taxista,cocinero','Cosas de casa':'nevera,sofá,espejo,ducha,lavadora,almohada,tele,escoba,váter,microondas,persiana,mando','Deportes':'fútbol,boxeo,natación,golf,esquí,tenis,surf,ajedrez,ciclismo,yoga,baloncesto,escalada','De fiesta':'boda,karaoke,resaca,Nochevieja,Halloween,cumpleaños,verbena,concierto,disfraz,barbacoa,despedida,fuegos artificiales','Para moverse':'avión,patinete,tren,submarino,tractor,ambulancia,globo,moto,metro,barco,cohete,bicicleta','En el móvil':'WhatsApp,selfi,alarma,linterna,batería,contraseña,meme,wifi,cámara,llamada,mapa,nota de voz'},
+ datos(x){const te=baraja(x.raiz(),Object.keys(this.T))[x.r%9],g=x.azar('i'),pa=baraja(g,this.T[te].split(',')),n=x.pl.length,imp=ent(g,0,n-1),s=(imp+1+ent(g,0,n-2))%n;return{te,w:pa[0],ops:baraja(g,pa.slice(0,6)),imp,orden:x.pl.map((_,i)=>(s+i)%n)}},
+ pillado(v,imp){const c=v.map((_,i)=>v.filter(a=>a!=null&&a%10===i).length);return c.every((k,i)=>i===imp||k<c[imp])},
+ inicio:S=>{S.b={h:0,q:S.r*100,t:[],v:[]}},
+ host(x){const S=x.S,b=S.b,n=S.pl.length,d=this.datos(x),e=b.q%100,R=etapa(x,e),tarde=x.ms()<-1200;
+  if(e<n){const a=R[d.orden[e]];if(a===null&&!tarde)return;S.b={...b,q:b.q+1,t:[...b.t,a?.m||'…']};return{pub:true,t:e+1<n?30:45}}
+  if(e===n){if(R.includes(null)&&!tarde)return;const v=R.map((a,i)=>a&&a.to>=0&&a.to<n&&a.to!==i?a.to:9);if(!this.pillado(v,d.imp))return{vals:v};S.b={...b,q:b.q+1,v};return{pub:true,t:20}}
+  const a=R[d.imp];if(a===null&&!tarde)return;return{vals:b.v.map((k,i)=>i===d.imp&&a?k+10*(a.to+1):k)}},
+ play(x){const d=this.datos(x),n=x.pl.length,yo=x.seat,soy=yo===d.imp,N=i=>i===yo?'Tú':x.esc(x.pl[i].n);let et=-1,env=false;
+  x.el.innerHTML=`${yo<0?'':`<button class="carta" aria-label="Mantén pulsado para ver tu carta"><span class="tapa">${im('eyes',44)}Mantén pulsado para ver tu carta</span><span class="cara ${soy?'imp':''}">${soy?`<small>Eres</small><b>El impostor</b><small>Tema: ${d.te}</small>`:`<small>${d.te}</small><b>${d.w}</b>`}</span></button>`}<div class="pistas"></div><div class="mesa"></div>`;
+  const ca=$e(x.el,'.carta'),me=$e(x.el,'.mesa');if(ca){ca.onpointerdown=e=>{e.preventDefault();ca.classList.add('ve');x.snd.key()};ca.onpointerup=ca.onpointerleave=ca.onpointercancel=()=>ca.classList.remove('ve');ca.onkeydown=e=>{if(e.key===' '||e.key==='Enter')ca.classList.add('ve')};ca.onkeyup=()=>ca.classList.remove('ve');ca.oncontextmenu=e=>e.preventDefault()}
+  const manda=a=>{if(env)return;env=true;x.snd.lock();x.accion({q:x.S.b.q,...a})};
+  const pinta=()=>{const b=x.S.b;if(!b||x.S.r!==x.r||x.S.ph!=='jugar')return;const e=b.q%100;
+   if(e!==et){et=e;env=false;$e(x.el,'.pistas').innerHTML=d.orden.map((i,k)=>`<div class="${k===e?'turno':''} ${k<e?'dicha':''}">${im('p_'+x.pl[i].a)}<p>${k<e?x.esc(b.t[k]||'…'):k===e?'<i class="pts"><s></s><s></s><s></s></i>':''}</p><small>${N(i)}</small></div>`).join('');
+    if(e<n){const i=d.orden[e];if(i===yo){x.tone(660,.12);x.tone(990,.16,.1);navigator.vibrate?.(80);me.innerHTML=`<p class="toca">Te toca: da una pista</p><form class="resp"><input class="in" id="pis" maxlength="26" placeholder="Que no sea muy obvia" aria-label="Tu pista" autocomplete="off"><button class="btn b">Va</button></form>`;
+      $e(me,'form').onsubmit=v=>{v.preventDefault();const t=$e(me,'input').value.trim();if(!t)return;if(!soy&&llano(t).includes(llano(d.w)))return x.toast('¡No digas la palabra!');me.innerHTML='<p class="toca">¡Dicho!</p>';manda({m:t})}}
+     else me.innerHTML=`<p class="toca">Le toca a ${N(i)}</p>`}
+    else if(e===n){x.snd.beep();ca?.classList.add('mini');me.innerHTML=yo<0?'<p class="toca">Están votando</p>':`<h2 class="gran">¿Quién es el impostor?</h2><div class="ops cua">${x.pl.map((p,i)=>i===yo?'':`<button data-i="${i}">${im('p_'+p.a)}<span>${x.esc(p.n)}</span></button>`).join('')}</div><p class="van"></p>`;
+     const o=$e(me,'.ops');if(o)o.onclick=v=>{const t=v.target.closest('button');if(!t||env)return;t.classList.add('sel');manda({to:+t.dataset.i})}}
+    else{x.tone(180,.4,0,'sawtooth',.1);ca?.classList.add('mini');me.innerHTML=soy?`<h2 class="gran">¡Te han pillado! ¿Cuál era la palabra?</h2><div class="ops txt">${d.ops.map((w,i)=>`<button data-i="${i}">${w}</button>`).join('')}</div>`:`<div class="caza">${im('p_'+x.pl[d.imp].a,110)}${im('siren',56)}</div><h2 class="gran">¡Era ${N(d.imp)}!</h2><p class="toca">Si adivina la palabra, se salva</p>`;
+     const o=$e(me,'.ops');if(o)o.onclick=v=>{const t=v.target.closest('button');if(!t||env)return;t.classList.add('sel');manda({to:+t.dataset.i})}}}
+   if(e===n){const k=$e(me,'.van');if(k)k.textContent=`${etapa(x,e).filter(Boolean).length} de ${n} han votado`}};
+  pinta();return{red:pinta,tarde:()=>{const i=$e(me,'#pis');if(i?.value.trim()&&!env&&!(!soy&&llano(i.value).includes(llano(d.w))))manda({m:i.value.trim()})}}},
+ puntos(v,x){const d=this.datos(x),pi=this.pillado(v,d.imp),ad=pi&&d.ops[Math.floor((v[d.imp]||0)/10)-1]===d.w;return v.map((a,i)=>i===d.imp?!pi?{p:3,t:'Era el impostor y ha colado'}:ad?{p:2,t:'Pillado, pero adivinó la palabra'}:{p:0,t:'Era el impostor. ¡Pillado!'}:a!=null&&a%10===d.imp?{p:2,t:'Le caló'}:{p:0,t:a==null||a%10>3?'No votó':`Sospechó de ${x.pl[a%10]?.n||'nadie'}`})},
+ ver(x,v){const d=this.datos(x),t=x.S.b?.t||[];return`<div class="desen"><div class="caza">${im('p_'+x.pl[d.imp].a,120)}${im('masks',62)}</div><h2>El impostor era ${x.esc(x.pl[d.imp].n)}</h2><p>La palabra: <b>${d.w}</b></p></div><div class="pistas fin">${d.orden.map((i,k)=>`<div class="dicha">${im('p_'+x.pl[i].a)}<p>${x.esc(t[k]||'…')}</p></div>`).join('')}</div>`}},
+
+trola:{n:'Trola',lema:'Cuela tu mentira y caza la verdad',reglas:'Sale un dato real y rarísimo con un hueco. Cada uno se inventa una respuesta. Después salen todas mezcladas con la verdadera: 2 puntos si la encuentras y 1 por cada amigo que pique con tu trola.',c:['#0a8f8f','#fff','#ffd21c'],ic:'liar',min:2,t:60,rondas:5,mus:'pensar',nuevo:1,etapas:1,siempre:true,
+ Q:`En Suiza está prohibido tener una sola…|cobaya|gallina
+El animal nacional de Escocia es…|el unicornio|el erizo
+Las cacas del wombat tienen forma de…|cubo|estrella
+Para no separarse mientras duermen, las nutrias marinas se cogen de…|la mano|la cola
+En 1932, el ejército de Australia salió con ametralladoras a luchar contra…|los emús|los conejos
+Cuando nació, en 1889, Nintendo vendía…|cartas|paraguas
+Las primeras canastas de baloncesto eran cestas de…|melocotones|pescado
+Parte de las cenizas del creador del bote de Pringles se enterró en…|un bote de Pringles|un campo de patatas
+En Japón, por Navidad, es tradición cenar…|pollo frito de KFC|pizza de atún
+En verano, con el calor, la torre Eiffel…|crece|cambia de color
+Lo primero que se vendió en la web que hoy es eBay fue…|un puntero láser roto|una tostadora usada
+Los koalas tienen casi idénticas a las nuestras…|las huellas dactilares|las orejas
+En los años 1830, en Estados Unidos, el kétchup se vendía como…|medicina|tinte para el pelo
+El país con más pirámides del mundo es…|Sudán|Perú
+Las mariposas notan los sabores con…|las patas|las alas
+Para un botánico, el plátano es…|una baya|una raíz
+En la Luna, los astronautas dejaron bolsas llenas de…|caca|arena de playa
+Una nube blanca de las normales pesa más o menos…|500 toneladas|2 kilos
+En 1518, en Estrasburgo, cientos de personas no podían parar de…|bailar|reírse
+Para blanquearse los dientes, los romanos usaban…|orina|leche de burra
+En Londres, Mary Smith despertaba a los obreros disparando a sus ventanas…|guisantes secos|bolas de nieve
+La Guardia Real de Noruega nombró caballero a…|un pingüino|un reno
+En Islandia hay una app para no ligar sin querer con…|tus primos|tus vecinos
+El agujero de la tapa del boli Bic sirve para…|no ahogarte si te la tragas|que no se seque
+El algodón de azúcar lo inventaron un pastelero y…|un dentista|un payaso
+Los tiburones existen desde antes que…|los árboles|las medusas
+Por fechas, Cleopatra está más cerca de la llegada a la Luna que de…|la Gran Pirámide|Julio César
+En Venus, un día dura más que…|un año|un siglo
+El símbolo # también se llama…|octothorpe|cuadrinchi
+En Finlandia hay campeonatos de saltos montando…|caballitos de palo|avestruces
+En Finlandia se celebra el campeonato del mundo de cargar con…|la esposa|la suegra
+En una colina de Gloucester, Inglaterra, la gente se tira rodando detrás de…|un queso|una sandía
+En Lopburi, Tailandia, cada año preparan un banquete enorme para…|los monos|los fantasmas
+En Talkeetna, Alaska, durante casi veinte años el alcalde honorífico fue…|un gato|un alce
+A un perro se le puede identificar por la huella de…|la nariz|la lengua
+El logotipo de Chupa Chups lo diseñó…|Salvador Dalí|Pablo Picasso
+La primera webcam de la historia vigilaba…|una cafetera|un gallinero
+Parte de la Gran Muralla china se pegó con una mezcla que lleva…|arroz|miel
+La sangre del cangrejo herradura es…|azul|transparente
+El ave lira es capaz de imitar el ruido de…|una motosierra|un helicóptero
+La palabra «robot» viene de una palabra checa que significa…|trabajo forzado|hombre de lata
+En 1919, una ola gigante inundó una calle de Boston. Era de…|melaza|mostaza
+En 1814, una riada mató a varias personas en Londres. Era de…|cerveza|tinta
+El plástico de burbujas se inventó para usarlo como…|papel pintado|colchón
+La plastilina Play-Doh se vendía al principio para…|limpiar paredes|tapar goteras
+Antes de llamarse Google, el buscador se llamaba…|BackRub|Searchy
+Según una investigadora, las vacas se estresan si las separan de…|su mejor amiga|su prado
+Los pulpos tienen tres…|corazones|cerebros`.split('\n').map(l=>l.split('|')),
+ dato(x){return baraja(x.raiz(),this.Q)[x.r%this.Q.length]},
+ opciones(x){const[,ve,ca]=this.dato(x),m=new Map,pon=(t,k)=>{const l=llano(t);if(!l)return;const o=m.get(l);o?o.m|=k:m.set(l,{t,m:k})};pon(ve,16);pon(ca,32);(x.S.b?.t||[]).forEach((t,i)=>pon(t,1<<i));return baraja(x.azar('o'),[...m.values()])},
+ inicio:S=>{S.b={h:0,q:S.r*100,t:[],v:[]}},
+ host(x){const S=x.S,b=S.b,e=b.q%100,R=etapa(x,e);if(R.includes(null)&&x.ms()>-1200)return;
+  if(!e){S.b={...b,q:b.q+1,t:R.map(a=>a?.m||'')};return{pub:true,t:35}}
+  const o=this.opciones(x);return{vals:R.map((a,i)=>{const k=a&&o[a.to]?.m||0;return k>>i&1?0:k})}},
+ play(x){const[q,ve]=this.dato(x),n=x.pl.length,yo=x.seat;let et=-1,env=false;
+  const manda=a=>{if(env)return;env=true;x.snd.lock();x.accion({q:x.S.b.q,...a})},cierra=()=>`<div class="sobre">${im('letter',84)}</div>`;
+  const pinta=()=>{const b=x.S.b;if(!b||x.S.r!==x.r||x.S.ph!=='jugar')return;const e=b.q%100;
+   if(e!==et){et=e;env=false;const fr=`<div class="dato">${im('bulb',46)}<h2>${q}</h2></div>`;
+    if(!e){x.el.innerHTML=fr+(yo<0?'':`<form class="tro"><input class="in" id="men" maxlength="32" placeholder="Tu mentira" aria-label="Tu mentira" autocomplete="off"><button class="gordo">Colar mi trola</button></form>`)+'<p class="van"></p>';
+     const f=$e(x.el,'form');if(f)f.onsubmit=v=>{v.preventDefault();const t=$e(f,'input').value.trim().replace(/[.…]+$/,'');if(!llano(t))return;if(this.verdad(t,ve)){x.snd.win();return x.toast('¡Esa es la verdad! Calla e invéntate otra.')}f.outerHTML=cierra();manda({m:t})}}
+    else{x.snd.beep();const o=this.opciones(x);x.el.innerHTML=fr+`<div class="ops txt">${o.map((k,i)=>`<button data-i="${i}" style="animation-delay:${i*.12}s" ${yo>=0&&k.m>>yo&1?'disabled':''}>${x.esc(k.t)}${yo>=0&&k.m>>yo&1?'<small>La tuya</small>':''}</button>`).join('')}</div><p class="van"></p>`;
+     $e(x.el,'.ops').onclick=v=>{const t=v.target.closest('button');if(!t||t.disabled||env||yo<0)return;t.classList.add('sel');manda({to:+t.dataset.i})}}}
+   const k=$e(x.el,'.van');if(k)k.textContent=`${etapa(x,e).filter(Boolean).length} de ${n} ${e?'han elegido':'han escrito'}`};
+  pinta();return{red:pinta,tarde:()=>{const i=$e(x.el,'#men'),t=i?.value.trim();if(t&&!env&&!this.verdad(t,ve))manda({m:t})}}},
+ verdad:(t,ve)=>{const a=llano(t),b=llano(ve);return!!a&&(a===b||a.length>3&&(a.includes(b)||b.split(' ').includes(a)))},
+ puntos:v=>v.map((a,i)=>{const c=v.filter((b,j)=>j!==i&&b>>i&1).length,s=a&16;return{p:(s?2:0)+c,t:(s?'Dio con la verdad':a&32?'Picó con la de la casa':a?'Picó con una trola':'No eligió')+(c?` y coló la suya a ${c}`:'')}}),
+ ver(x,v){const[q,ve]=this.dato(x);return`<div class="dato">${im('bulb',46)}<h2>${q}</h2></div><div class="verdad">${ve}</div><div class="trolas">${this.opciones(x).filter(o=>!(o.m&16)).map((o,k)=>`<div style="animation-delay:${1+k*.18}s"><b>${x.esc(o.t)}</b><span>${x.pl.map((p,i)=>o.m>>i&1?im('p_'+p.a,28):'').join('')||'de la casa'}</span><em>${x.pl.map((p,i)=>v[i]===o.m?im('p_'+p.a,28):'').join('')||'nadie picó'}</em></div>`).join('')}</div>`}},
+
+atraco:{n:'Atraco al banco',lema:'¿Robas, vigilas o te chivas?',reglas:'Primero dices a los demás qué vas a hacer. Luego eliges en secreto lo que haces de verdad. Los que roban se reparten el botín, pero si alguien se chiva se quedan sin nada. Si robáis todos, salta la alarma.',c:['#22303c','#fff','#ffd21c'],ic:'bank',min:2,t:40,rondas:6,mus:'feria',nuevo:1,siempre:true,
+ A:[['moneybag','Robar','Te llevas tu parte del botín'],['eyes','Vigilar','1 punto seguro'],['megaf','Chivarte','3 puntos si alguien roba']],
+ golpe(v){const r=v.filter(a=>a?.[0]===0).length,c=v.filter(a=>a?.[0]===2).length;return!r?'nada':c?'chivato':r===v.length&&r>1?'alarma':'exito'},
+ bote(x){let b=6;for(let k=0;k<x.r;k++)b=this.golpe(x.S.hist[k].map(o=>o.v))==='exito'?6:b+2;return b},
+ play(x){const yo=x.seat,b=this.bote(x);let di=-1,ha=-1;
+  x.el.innerHTML=`<div class="boveda"><div class="puerta"><i></i></div><p>Botín<b>${b}</b></p></div><div class="corro dicen">${x.pl.map((p,i)=>`<div class="tiene"><span class="glo" data-g="${i}"></span>${im('p_'+p.a)}<span>${i===yo?'Tú':x.esc(p.n)}</span></div>`).join('')}</div><div class="mesa"></div>`;
+  const me=$e(x.el,'.mesa'),carta=t=>`<h2 class="gran">${t}</h2><div class="plan">${this.A.map(([ic,n,s],i)=>`<button data-i="${i}" style="animation-delay:${i*.07}s">${im(ic)}<b>${n}</b><small>${s}</small></button>`).join('')}</div>`;
+  const uno=()=>{me.innerHTML=carta('¿Qué les dices que harás?');$e(me,'.plan').onclick=e=>{const t=e.target.closest('button');if(!t)return;di=+t.dataset.i;x.snd.key();x.accion({q:x.r*100+50,to:di});red();dos()}},
+   dos=()=>{me.classList.add('secreto');me.innerHTML=carta('¿Y qué haces de verdad?')+'<p class="van">Nadie lo verá hasta el final</p>';$e(me,'.plan').onclick=e=>{const t=e.target.closest('button');if(!t||ha>=0)return;ha=+t.dataset.i;t.classList.add('sel');setTimeout(()=>{if(!x.vivo())return;me.classList.remove('secreto');me.innerHTML=`<p class="toca">${im('lock',44)}Decidido. A ver los demás…</p>`;x.fin([ha,di])},380)}};
+  const red=()=>x.pl.forEach((p,i)=>{const a=x.peer(i)?.ac,g=$e(x.el,`[data-g="${i}"]`);if(a&&a.q===x.r*100+50&&this.A[a.to]&&g&&g.dataset.v!==String(a.to)){g.dataset.v=a.to;g.innerHTML=im(this.A[a.to][0]);g.classList.add('si');if(i!==yo)x.tone(520,.07)}});
+  if(yo>=0)uno();else me.innerHTML='<p class="toca">Están planeando el golpe</p>';red();return{red,fuera:()=>ha>=0?[ha,di]:di>=0?[1,di]:null}},
+ puntos(v,x){const g=this.golpe(v),n=v.filter(a=>a?.[0]===0).length,b=this.bote(x),D=['robaba','vigilaba','se chivaba'];return v.map(a=>{if(!a)return{p:0,t:'Se quedó en casa'};const[c,d]=a,m=d>=0&&d!==c?`. ¡Y dijo que ${D[d]}!`:'';return c===0?g==='exito'?{p:Math.max(1,Math.floor(b/n)),t:'Robó y escapó'+m}:{p:0,t:(g==='alarma'?'Robó y saltó la alarma':'Robó y le delataron')+m}:c===1?{p:1,t:'Vigiló'+m}:g==='chivato'?{p:3,t:'Se chivó y acertó'+m}:{p:0,t:'Se chivó de nadie'+m}})},
+ ver(x,v){const g=this.golpe(v);if(g==='alarma'||g==='chivato')for(let i=0;i<4;i++){x.tone(740,.22,i*.5,'square',.04);x.tone(520,.22,i*.5+.25,'square',.04)}
+  return`<div class="escena ${g}"><div class="boveda ${g==='exito'?'abre':''}"><div class="puerta"><i></i></div>${g==='exito'?Array.from({length:12},(_,i)=>`<img class="mon" src="${IMG.coin}" alt="" style="--x:${(i*53%240)-120}px;--y:${-60-(i*37%90)}px;animation-delay:${.7+i*.05}s">`).join(''):''}${g==='alarma'||g==='chivato'?im('siren',70,'sir'):''}</div><h2>${{exito:'¡Golpe perfecto!',alarma:'¡Salta la alarma!',chivato:'¡Os han delatado!',nada:'Nadie se atrevió'}[g]}</h2><p>${g==='exito'?`Botín de ${this.bote(x)}`:'El botín crece para la próxima'}</p></div><div class="corro dicen">${x.pl.map((p,i)=>`<div class="tiene"><span class="glo si real" style="animation-delay:${.4+i*.2}s">${v[i]?im(this.A[v[i][0]][0]):''}</span>${im('p_'+p.a)}<span>${x.esc(p.n)}</span></div>`).join('')}</div>`}},
+
+subasta:{n:'Subasta a ciegas',lema:'Puja por cajas sin saber qué llevan',reglas:'Tenéis 100 monedas para toda la partida. En cada caja hay un premio o un disgusto, y solo uno de vosotros recibe el chivatazo. Pujad en secreto: la mayor paga y se la lleva. Al final, cada 25 monedas que os sobren son 1 punto.',c:['#8a1f4b','#fff','#ffd21c'],ic:'boxx',min:2,t:40,rondas:6,mus:'feria',nuevo:1,
+ C:[['gem','un diamante',5],['trophy','un trofeo',4],['champ','champán del bueno',3],['guitar','una guitarra',3],['pizza','una pizza',2],['teddy','un peluche',1],['socks','unos calcetines usados',0],['cactus','un cactus',-1],['skull','una maldición',-2],['bomb','una bomba',-3]],
+ caja(x){return baraja(x.raiz(),this.C)[x.r%this.C.length]},sabe:x=>baraja(x.azar0('s'),x.pl.map((_,i)=>i))[x.r%x.pl.length],
+ gana(v,s){const p=v.map((a,i)=>Math.max(0,Math.min(s[i],Math.round(+a||0)))),m=Math.max(...p);return{p,g:m>0&&p.filter(k=>k===m).length===1?p.indexOf(m):-1,m}},
+ saldos(x,h=x.r){const s=x.pl.map(()=>100);for(let k=0;k<h;k++){const o=this.gana(x.S.hist[k].map(o=>o.v),s);if(o.g>=0)s[o.g]-=o.m}return s},
+ vale:n=>n===1||n===-1?`${n} punto`.replace('-','−'):`${n} puntos`.replace('-','−'),
+ play(x){const s=this.saldos(x),yo=x.seat,mi=s[yo]||0,[ic,no,va]=this.caja(x),sa=this.sabe(x);let p=0;
+  x.el.innerHTML=`<div class="saldos">${x.pl.map((q,i)=>`<span class="${i===yo?'yo':''}">${im('p_'+q.a,30)}<b>${s[i]}</b></span>`).join('')}</div><div class="caja">${im('boxx',170)}<b>?</b></div><p class="soplo ${sa===yo?'si':''}">${sa===yo?`${im('eyes',34)}Solo tú lo sabes: dentro hay ${no} (${this.vale(va)})`:`${x.esc(x.pl[sa].n)} sabe lo que hay dentro`}</p><div class="puja"><button aria-label="Cinco menos">−5</button><b>0</b><button aria-label="Cinco más">+5</button></div><input type="range" id="pu" min="0" max="${mi}" value="0" aria-label="Tu puja"><button class="gordo">No pujar</button>`;
+  const r=$e(x.el,'#pu'),[a,b]=$a(x.el,'.puja button'),n=$e(x.el,'.puja b'),g=$e(x.el,'.gordo'),pon=v=>{p=Math.max(0,Math.min(mi,v));r.value=p;n.textContent=p;g.textContent=p?`Pujar ${p}`:'No pujar';r.style.background=`linear-gradient(90deg,#ffd21c ${mi?p/mi*100:0}%,#0005 0)`};
+  r.oninput=()=>pon(+r.value);a.onclick=()=>{x.snd.key();pon(p-5)};b.onclick=()=>{x.snd.key();pon(p+5)};g.onclick=()=>x.fin(p);pon(0);return{fuera:()=>p}},
+ puntos(v,x){const s=this.saldos(x),o=this.gana(v,s),[,no,va]=this.caja(x),fin=x.r===x.S.deck.length-1;return v.map((_,i)=>{const q=s[i]-(o.g===i?o.m:0),e=fin?Math.floor(q/25):0;return{p:(o.g===i?va:0)+e,t:(o.g===i?`Pagó ${o.m} por ${no}`:o.p[i]?`Pujó ${o.p[i]}`:'No pujó')+(fin?`. Le sobran ${q}`:'')}})},
+ ver(x,v){const s=this.saldos(x),o=this.gana(v,s),[ic,no,va]=this.caja(x),mx=Math.max(1,o.m);if(va<-2)setTimeout(()=>x.bum(),900);return`<div class="abre ${va>0?'bueno':va<0?'malo':''}"><div class="rayos"></div>${im('boxx',150,'cj')}${im(ic,120,'dentro')}</div><h2 class="gran">Había ${no}<small>${this.vale(va)}</small></h2><div class="pujas">${x.pl.map((p,i)=>`<div class="${i===o.g?'gana':''}">${im('p_'+p.a,40)}<i style="--w:${o.p[i]/mx*100}%;animation-delay:${.2+i*.12}s"></i><b>${o.p[i]}</b></div>`).join('')}</div>${o.g<0?`<p class="toca">${o.m?'Empate arriba: nadie se la lleva':'Nadie ha pujado'}</p>`:''}`}},
 
 crono:{n:'Reloj ciego',lema:'Páralo justo a tiempo, sin verlo',reglas:'El reloj arranca y a los dos segundos se tapa. Páralo cuando creas que ha llegado al tiempo que pide.',c:['#ffd21c','#1b1210','#fffdf6'],ic:'clock',min:1,t:15,rondas:5,mus:'',
  play(x){const obj=(8+ent(x.rng,0,10))*500;let t0=0,fin=false,raf;
@@ -77,7 +204,7 @@ telepatia:{n:'Telepatía',lema:'Elige lo mismo que los demás',reglas:'No hay re
  ver(x,v){const d=this.datos(x);return`<h2 class="gran">${d.q}</h2><div class="ops vis">${d.o.map((o,i)=>`<div class="${v.includes(i)?'':'na'}">${im(o)}${d.per?`<span>${x.esc(x.pl[i].n)}</span>`:''}<p>${v.map((a,k)=>a===i?im('p_'+x.pl[k].a,34):'').join('')}</p></div>`).join('')}</div>`}},
 
 patata:{n:'Patata caliente',lema:'Pásala antes de que explote',reglas:'Quien tiene la patata toca tres veces el dibujo que se pide y se la pasa a otro. Nadie sabe cuándo va a explotar.',c:['#c9211a','#fff','#ffd21c'],ic:'potato',min:2,t:45,rondas:5,mus:'feria',oculta:true,
- inicio:(S,n)=>{S.b={h:Math.floor(Math.random()*n),q:1}},
+ inicio:(S,n)=>{S.b={h:Math.floor(Math.random()*n),q:S.r*1000+1}},
  host(x,mem){const S=x.S;mem.fin??=Date.now()+11000+Math.random()*17000;const n=S.pl.length,h=S.b.h,a=x.peer(h)?.ac;
   if(Date.now()>mem.fin)return{vals:S.pl.map((_,i)=>i===h?1:0)};
   if(!x.peer(h)){S.b={h:(h+1)%n,q:S.b.q+1};return{pub:true}}
@@ -144,5 +271,5 @@ torre:{n:'La torre',lema:'Apila sin que se caiga',reglas:'Toca para soltar cada 
  puntos:v=>{const r=rango(v);return v.map((a,i)=>({p:a?r[i]:0,t:a?a===1?'1 piso':`${a} pisos`:'Ni un piso'}))},
  ver:(x,v)=>`<div class="torres">${x.pl.map((p,i)=>`<div>${im('p_'+p.a,44)}<i style="height:${8+(v[i]||0)/Math.max(8,...v)*150}px;animation-delay:${.3+i*.2}s"></i><b>${v[i]||0}</b></div>`).join('')}</div>`}
 };
-return{J,ORDEN:['ojo','crono','camaleon','intruso','estampida','eco','telepatia','patata','garabato','luz','torre'],im};
+return{J,ORDEN:['ojo','impostor','trola','atraco','subasta','crono','camaleon','intruso','estampida','eco','telepatia','patata','garabato','luz','torre'],im};
 })();

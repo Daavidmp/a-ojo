@@ -129,14 +129,14 @@ function clean(s){                           // lo que llega de otro móvil no e
     const r=num(s.r,0,Math.max(0,deck.length-1))|0;
     if(s.ph!=='lobby'&&!deck.length||['reveal','ver','end'].includes(s.ph)&&!hist[r])return null;
     const cp={};for(const[k,v]of Object.entries(s.cp||{}).slice(0,12))cp[k.slice(0,20)]=num(v,0,999);
-    return{j,cp,b:s.b?{h:num(s.b.h,0,3)|0,q:num(s.b.q,0,1e5)|0}:null,e:num(s.e,0,1e6),ph:s.ph,gid:String(s.gid||'').slice(0,8),r,left:num(s.left,0,99),t:num(s.t,5,90),pl,deck,hist,info:String(s.info||'').slice(0,80)};
+    return{j,cp,b:s.b?{h:num(s.b.h,0,3)|0,q:num(s.b.q,0,1e5)|0,t:(Array.isArray(s.b.t)?s.b.t:[]).slice(0,4).map(t=>String(t).slice(0,40)),v:(Array.isArray(s.b.v)?s.b.v:[]).slice(0,4).map(n=>num(n,0,99)|0)}:null,e:num(s.e,0,1e6),ph:s.ph,gid:String(s.gid||'').slice(0,8),r,left:num(s.left,0,99),t:num(s.t,5,90),pl,deck,hist,info:String(s.info||'').slice(0,80)};
   }catch{return null}
 }
 const wire=s=>({...s,hist:s.hist.map(h=>h.map(o=>[o.v,o.x]))});
 const semilla=s=>{let h=1779033703;for(const c of s){h=Math.imul(h^c.charCodeAt(0),3432918353);h=h<<13|h>>>19}return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
 // lo que ve un juego: azar compartido, jugadores y formas de responder
-const ctx=(r=S.r)=>({S,r,pl:S.pl,seat:seat(),rng:semilla(S.gid+'-'+r),raiz:()=>semilla(S.gid),peer:i=>P.get(S.pl[i]?.id),esc,snd,tone,toast,bum:()=>{voz('bum');for(let i=0;i<6;i++)tone(90-i*9,.5,i*.04,'sawtooth',.12)}});
-const doble=r=>!['ojo','garabato'].includes(S.j)&&S.deck.length>1&&r===S.deck.length-1;
+const ctx=(r=S.r)=>({S,r,pl:S.pl,seat:seat(),rng:semilla(S.gid+'-'+r),raiz:()=>semilla(S.gid),azar:k=>semilla(S.gid+'-'+r+k),azar0:k=>semilla(S.gid+k),ms:()=>dl-Date.now(),peer:i=>P.get(S.pl[i]?.id),esc,snd,tone,toast,bum:()=>{voz('bum');for(let i=0;i<6;i++)tone(90-i*9,.5,i*.04,'sawtooth',.12)}});
+const doble=r=>!['ojo','garabato','subasta'].includes(S.j)&&S.deck.length>1&&r===S.deck.length-1;
 const ptsR=r=>{if(S.j==='ojo')return points(prod(S.deck[r]).p,S.hist[r]);const p=J[S.j].puntos(S.hist[r].map(o=>o.v),ctx(r));return doble(r)?p.map(o=>({...o,p:o.p*2})):p};
 const totals=()=>{const t=S.pl.map(()=>0);S.hist.forEach((h,r)=>ptsR(r).forEach((o,i)=>t[i]+=o.p));return t};
 const usedX=i=>S.hist.some(h=>h[i]?.x);
@@ -159,7 +159,7 @@ let mem={};
 function reveal(g){S.hist[S.r]=g;phase('reveal',0)}
 function next(){
   if(S.r+1>=S.deck.length){const t=totals();S.cp={...S.cp};if(mode==='net'&&S.pl.length>1)S.pl.forEach((p,i)=>{const k=t.filter(v=>v>t[i]).length;if(t[i]>0)S.cp[p.id]=(S.cp[p.id]||0)+[3,2,1,0][k]});return phase('end',0)}
-  S.r++;if(S.j!=='ojo'){J[S.j].inicio?.(S,S.pl.length);return phase('jugar',S.t)}
+  S.r++;if(S.j!=='ojo'){J[S.j].inicio?.(S,S.pl.length);S.t=J[S.j].t;return phase('jugar',S.t)}
   if(mode==='local')L={turn:0,g:[],ready:false};phase('guess',S.t)}
 function hostTick(){
   const now=Date.now();
@@ -174,7 +174,7 @@ function hostTick(){
   }
   if(S.ph==='jugar'){
     const G=J[S.j],x=ctx();if(mem.k!==gk())mem={k:gk()};
-    if(G.host){const o=G.host(x,mem);if(o?.vals){S.hist[S.r]=o.vals.map(v=>({v,x:0}));return phase('ver',0)}if(o?.pub)pub()}
+    if(G.host){const o=G.host(x,mem);if(o?.vals){S.hist[S.r]=o.vals.map(v=>({v,x:0}));return phase('ver',0)}if(o?.pub){if(o.t){S.t=o.t;S.left=o.t;dl=now+o.t*1000}pub()}}
     else{const g=S.pl.map((p,i)=>{if(G.libre?.(x,i))return{v:0,x:0};const q=p.id===me.id?{g:mine}:P.get(p.id),o=q?.g;return o&&o.k===gk()?{v:o.v,x:0}:q?null:{v:null,x:0}});
       if(g.every(Boolean)||now>dl+1500){S.hist[S.r]=g.map(o=>o||{v:null,x:0});return phase('ver',0)}}
     const l=Math.max(0,Math.ceil((dl-now)/1000));if(l!==S.left){S.left=l;pub()}
@@ -208,7 +208,7 @@ async function enter(c,asHost,old){
 function sync(peers){
   const m=new Map();let best=null;
   for(const p of peers){const q=p.presence;if(!q||typeof q.id!=='string'||!q.id)continue;
-    const o={id:q.id.slice(0,20),n:String(q.n||'?').slice(0,12),a:AV.includes(q.a)?q.a:'fox',up:p.updatedAt,rx:q.rx,g:q.g&&typeof q.g==='object'?{k:String(q.g.k),v:limpia(q.g.v),x:q.g.x?1:0}:null,l:+q.l||0,vt:J[q.vt]?q.vt:'',ac:q.a2&&typeof q.a2==='object'?{q:+q.a2.q|0,to:+q.a2.to|0,m:q.a2.m==null?'':String(q.a2.m).slice(0,24)}:null,d:typeof q.d==='string'&&q.d.length<4200&&/^[0-4;(-~]*$/.test(q.d)?q.d:''};
+    const o={id:q.id.slice(0,20),n:String(q.n||'?').slice(0,12),a:AV.includes(q.a)?q.a:'fox',up:p.updatedAt,rx:q.rx,g:q.g&&typeof q.g==='object'?{k:String(q.g.k),v:limpia(q.g.v),x:q.g.x?1:0}:null,l:+q.l||0,vt:J[q.vt]?q.vt:'',ac:q.a2&&typeof q.a2==='object'?{q:+q.a2.q|0,to:+q.a2.to|0,m:q.a2.m==null?'':String(q.a2.m).slice(0,40)}:null,d:typeof q.d==='string'&&q.d.length<4200&&/^[0-4;(-~]*$/.test(q.d)?q.d:''};
     if(!m.has(o.id)||m.get(o.id).up<=o.up)m.set(o.id,o);
     if(q.s&&!p.sameTab){const s=clean(q.s);if(s&&(!best||s.e>best.s.e||s.e===best.s.e&&o.id<best.id))best={s,id:o.id}}
   }
@@ -236,7 +236,7 @@ const react=e=>{fly(e);snd.key();if(mode==='net')R?.presence({rx:{e,t:Date.now()
 const act=h=>{for(const[k,f]of Object.entries(h)){const e=document.getElementById(k);if(e)e.onclick=f}};
 function checkName(){me.n=me.n.trim().slice(0,12);if(me.n)return true;home();toast('Primero, ponte un nombre.');$('#nick').focus();return false}
 function quit(){voff();parar();vista=false;solo=false;off();off=()=>{};S=null;mode='';host=false;L=null;code='';store(SS,'aojo-host',null);store(SS,'aojo-sala',null);home()}
-const caseta=(j,i,vt='')=>{const G=J[j];return`<button class="cas ${i?'':'ancha'}" data-j="${j}" style="--c:${G.c[0]};--o:${G.c[1]};animation-delay:${i*.05}s"><span class="toldo"></span>${im(G.ic)}<span class="tx2"><b>${G.n}</b><small>${G.lema}</small></span><span class="votos">${vt}</span></button>`};
+const caseta=(j,i,vt='')=>{const G=J[j];return`<button class="cas ${i?'':'ancha'}" data-j="${j}" style="--c:${G.c[0]};--o:${G.c[1]};animation-delay:${i*.05}s"><span class="toldo"></span>${G.nuevo?'<span class="nue">Nuevo</span>':''}${im(G.ic)}<span class="tx2"><b>${G.n}</b><small>${G.lema}</small></span><span class="votos">${vt}</span></button>`};
 const casetas=()=>`<div class="casetas">${ORDEN.map((j,i)=>caseta(j,i)).join('')}</div>`;
 const abre=f=>{const c=$('.casetas');if(c)c.onclick=e=>{const b=e.target.closest('.cas');if(b){snd.key();f(b.dataset.j)}}};
 function fuegos(){const c=$('#fue');if(!c||still)return;const W=c.width=c.clientWidth,H=c.height=c.clientHeight,x=c.getContext('2d');let p=[],t0=0,pv=0;const CO=['#ffd21c','#ff7fb0','#2fb8ff','#ff8a00','#fffdf6'];
@@ -255,7 +255,7 @@ function hoja(j){
   if(j!=='ojo'&&!G.vueltas)conf.nr=conf.nr&&hoja.u===j?conf.nr:G.rondas;hoja.u=j;
   const ro=G.rondas?[...new Set([Math.max(1,G.rondas-2),G.rondas,G.rondas+3])]:0;
   d.innerHTML=`<div class="fic" role="dialog" aria-label="${G.n}" style="--c:${G.c[0]};--o:${G.c[1]}"><div class="cab"><span class="toldo"></span>${im(G.ic)}<h2>${G.n}</h2></div><div class="cu"><p>${j==='ojo'?'Sale un producto con su foto real y cada uno pone su precio. El más cercano gana 3 puntos y el segundo, 1. Si caes en la franja del 10 %, 2 más. Si lo clavas, 4 más.':G.reglas}</p>${j==='ojo'?settings():ro?`<div class="set" id="setb"><div><b>Rondas</b><div class="seg">${ro.map(k=>`<button data-r="${k}" aria-pressed="${k===conf.nr}">${k}</button>`).join('')}</div></div></div>`:''}
-  ${enSala?`<button class="btn" id="st" ${n<G.min?'disabled':''}>${n<G.min?'Hacen falta dos jugadores':n===1?'Jugar solo':'Jugar los '+['','','dos','tres','cuatro'][n]}</button>`:`<button class="btn" id="cr">Crear sala y jugar</button><div class="two">${G.min<2?'<button class="btn w" id="pr">Practicar solo</button>':''}${j==='ojo'?'<button class="btn w" id="lo">Un solo móvil</button>':''}</div>`}<button class="txt" id="ce">Cerrar</button></div></div>`;
+  ${enSala?`<button class="btn" id="st" ${n<G.min?'disabled':''}>${n<G.min?`Hacen falta ${G.min===3?'tres':'dos'} jugadores`:n===1?'Jugar solo':'Jugar los '+['','','dos','tres','cuatro'][n]}</button>`:`<button class="btn" id="cr">Crear sala y jugar</button><div class="two">${G.min<2?'<button class="btn w" id="pr">Practicar solo</button>':''}${j==='ojo'?'<button class="btn w" id="lo">Un solo móvil</button>':''}</div>`}<button class="txt" id="ce">Cerrar</button></div></div>`;
   document.body.append(d);const ci=()=>d.remove();d.onclick=e=>{if(e.target===d)ci()};if(j==='ojo')bindSet();else{const b=$('#setb');if(b)b.onclick=e=>{const x=e.target.closest('[data-r]');if(!x)return;conf.nr=+x.dataset.r;snd.key();b.querySelectorAll('[data-r]').forEach(o=>o.setAttribute('aria-pressed',o===x))}}
   if(!enSala)voz('g_'+j);
   act({ce:ci,cr:()=>{ci();enter(rid(4),true)},pr:()=>{ci();practica(j)},lo:()=>{ci();localForm()},st:()=>{if(S?.ph!=='lobby'||S.pl.length<G.min)return;ci();start()}});
@@ -318,14 +318,14 @@ function jugar(){
     accion:a=>{R?.presence({a2:a})?.catch(()=>{});const p=P.get(me.id);if(p)p.ac=a;if(host)hostTick()},dibujo:d=>{R?.presence({d})?.catch(()=>{});const p=P.get(me.id);if(p)p.d=d},
     fin:v=>{if(sent===k||f!==ficha||yo<0)return;sent=k;mine={k,v,x:0};R?.presence({g:mine})?.catch(()=>{});navigator.vibrate?.(25);espera();if(host)setTimeout(()=>S?.ph==='jugar'&&hostTick(),30)}};
   if(!solo)R?.presence({l:0,a2:null,d:null})?.catch(()=>{});for(const p of P.values()){p.l=0;p.ac=null;p.d=''}
-  el.fuera=()=>x.fin(inst?.fuera?.()??null);inst=G.play.call(G,x);
+  el.fuera=G.etapas?()=>inst?.tarde?.():()=>x.fin(inst?.fuera?.()??null);inst=G.play.call(G,x);
 }
 function ver(){
   const G=J[S.j],v=S.hist[S.r].map(o=>o.v),pt=ptsR(S.r),tot=totals(),last=S.r+1>=S.deck.length,mx=Math.max(...pt.map(o=>o.p));pon3(G.c);
   const ord=S.pl.map((_,i)=>i).sort((a,b)=>pt[b].p-pt[a].p);
   app.innerHTML=`<section class="rev j-${S.j}"><h2 style="text-align:center;font-size:26px">${doble(S.r)?'¡Puntos dobles!':G.n}</h2>${G.ver?G.ver.call(G,ctx(),v):''}
-  <div class="rows">${ord.map((i,j)=>`<div class="row ${pt[i].p===mx&&mx>0?'win':''}" style="animation-delay:${.9+j*.15}s">${im('p_'+S.pl[i].a)}<div><b>${esc(S.pl[i].n)}</b><p>${esc(pt[i].t)}</p></div><div class="pt">${pt[i].p?'+'+pt[i].p:0}<small>${tot[i]} en total</small></div></div>`).join('')}</div>${solo?'':rxH()}<div id="nx"></div></section>`;
-  bindRx();nextBtn(last);const kk=key,yo=seat();setTimeout(()=>{if(key!==kk)return;if(mx>0&&(solo||pt[yo]?.p===mx)){snd.win();party()}else snd.cash();document.querySelectorAll('.row').forEach((e,j)=>coins($('.rev h2'),e.querySelector('.pt'),Math.min(6,pt[ord[j]].p)))},1300);
+  <div class="rows">${ord.map((i,j)=>`<div class="row ${pt[i].p===mx&&mx>0?'win':''}" style="animation-delay:${.9+j*.15}s">${im('p_'+S.pl[i].a)}<div><b>${esc(S.pl[i].n)}</b><p>${esc(pt[i].t)}</p></div><div class="pt">${pt[i].p>0?'+'+pt[i].p:String(pt[i].p).replace('-','−')}<small>${String(tot[i]).replace('-','−')} en total</small></div></div>`).join('')}</div>${solo?'':rxH()}<div id="nx"></div></section>`;
+  bindRx();nextBtn(last);const kk=key,yo=seat();setTimeout(()=>{if(key!==kk)return;if(mx>0&&(solo||pt[yo]?.p===mx)){snd.win();party()}else snd.cash();document.querySelectorAll('.row').forEach((e,j)=>coins($('.rev h2'),e.querySelector('.pt'),Math.max(0,Math.min(6,pt[ord[j]].p))))},1300);
 }
 function count(){if(S.j!=='ojo'){const G=J[S.j];pon3(G.c);voz('g_'+S.j);
   app.innerHTML=`<section class="full regla">${im(G.ic,150)}<h2 style="font-size:40px">${G.n}</h2><p>${G.reglas}</p><div class="gira"><i></i></div></section>`;[3,4].forEach(t=>setTimeout(()=>S?.ph==='count'&&tone(t===4?880:520,.16),t*1000));return}
@@ -409,7 +409,7 @@ function view(){
   if(k!==key){voff();callar();parar();key=k;ambiente();drawMute();scrollTo(0,0);({lobby,intro,count,guess,reveal:result,jugar,ver,end})[S.ph]();if(S.ph==='guess'&&mode==='net'&&seat()>=0&&(sent===gk()||(P.get(me.id)?.g?.k===gk()&&(mine=P.get(me.id).g,sent=gk(),true))))waiting()}
   if(S.ph==='lobby'){const h=seatsH(),e=$('.seats');if(e&&e.dataset.h!==h){const n=e.children.length;if(e.dataset.h||e.innerHTML!==h){const t=document.createElement('div');t.innerHTML=h;[...t.children].forEach((c,i)=>{if(e.children[i].outerHTML!==c.outerHTML)e.children[i].replaceWith(c)})}e.dataset.h=h}
     const vo={};for(const q of P.values())if(q.vt)(vo[q.vt]??=[]).push(q.a);document.querySelectorAll('.cas').forEach(c=>{const t=(vo[c.dataset.j]||[]).join(),v=c.querySelector('.votos');if(v.dataset.t!==t){v.dataset.t=t;v.innerHTML=(vo[c.dataset.j]||[]).map(a=>im('p_'+a,30)).join('')}});
-    const st=$('.hoja #st'),n=S.pl.length;if(st&&st.dataset.n!=n){const m=J[conf.j].min;st.dataset.n=n;st.disabled=n<m;st.textContent=n<m?'Hacen falta dos jugadores':n===1?'Jugar solo':'Jugar los '+['','','dos','tres','cuatro'][n]}}
+    const st=$('.hoja #st'),n=S.pl.length;if(st&&st.dataset.n!=n){const m=J[conf.j].min;st.dataset.n=n;st.disabled=n<m;st.textContent=n<m?`Hacen falta ${m===3?'tres':'dos'} jugadores`:n===1?'Jugar solo':'Jugar los '+['','','dos','tres','cuatro'][n]}}
   if(S.ph==='jugar'){ready();inst?.red?.()}
   if(S.ph==='guess')ready();
   if(['reveal','ver'].includes(S.ph)&&!!$('#go')!==host)nextBtn();
