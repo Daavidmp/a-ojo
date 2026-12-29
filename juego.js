@@ -136,7 +136,8 @@ const wire=s=>({...s,hist:s.hist.map(h=>h.map(o=>[o.v,o.x]))});
 const semilla=s=>{let h=1779033703;for(const c of s){h=Math.imul(h^c.charCodeAt(0),3432918353);h=h<<13|h>>>19}return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
 // lo que ve un juego: azar compartido, jugadores y formas de responder
 const ctx=(r=S.r)=>({S,r,pl:S.pl,seat:seat(),rng:semilla(S.gid+'-'+r),raiz:()=>semilla(S.gid),peer:i=>P.get(S.pl[i]?.id),esc,snd,tone,toast,bum:()=>{voz('bum');for(let i=0;i<6;i++)tone(90-i*9,.5,i*.04,'sawtooth',.12)}});
-const ptsR=r=>S.j==='ojo'?points(prod(S.deck[r]).p,S.hist[r]):J[S.j].puntos(S.hist[r].map(o=>o.v),ctx(r));
+const doble=r=>!['ojo','garabato'].includes(S.j)&&S.deck.length>1&&r===S.deck.length-1;
+const ptsR=r=>{if(S.j==='ojo')return points(prod(S.deck[r]).p,S.hist[r]);const p=J[S.j].puntos(S.hist[r].map(o=>o.v),ctx(r));return doble(r)?p.map(o=>({...o,p:o.p*2})):p};
 const totals=()=>{const t=S.pl.map(()=>0);S.hist.forEach((h,r)=>ptsR(r).forEach((o,i)=>t[i]+=o.p));return t};
 const usedX=i=>S.hist.some(h=>h[i]?.x);
 const gk=()=>S.gid+'-'+S.r;
@@ -308,11 +309,11 @@ let inst=null,ficha=0;
 const parar=()=>{ficha++;try{inst?.red?.();inst?.fin?.()}catch{}inst=null;$('.hoja')?.remove()};
 const listosH=()=>`<div class="rdy" id="rdy">${S.pl.map(p=>`<div data-p="${esc(p.id)}">${im('p_'+p.a)}${esc(p.n)}</div>`).join('')}</div>${solo?'':rxH()}`;
 function jugar(){
-  const G=J[S.j],yo=seat(),f=++ficha,k=gk();pon3(G.c);if(S.r)cortina(S.r+1===S.deck.length?'Última ronda':'Ronda '+(S.r+1));
+  const G=J[S.j],yo=seat(),f=++ficha,k=gk();pon3(G.c);if(S.r)cortina(doble(S.r)?'Última: ¡vale doble!':S.r+1===S.deck.length?'Última ronda':'Ronda '+(S.r+1));
   app.innerHTML=`<section class="jg j-${S.j}"><div class="top"><span>${S.r+1} de ${S.deck.length}</span><div class="bar" ${G.oculta?'style="visibility:hidden"':''}><i></i></div><span id="sec" ${G.oculta?'style="visibility:hidden"':''}></span></div><div class="arena" id="arena"></div></section>`;
   const el=$('#arena'),espera=()=>{if(G.siempre&&inst){const d=document.createElement('div');d.className='hecho';d.innerHTML=listosH();$('.jg').append(d);$('.resp')?.remove()}else{inst?.fin?.();inst=null;el.innerHTML=`<div class="wait esp"><h2>¡Hecho!</h2><p>Esperando al resto</p>${listosH()}</div>`}bindRx();ready()};
   if(yo<0&&!G.siempre&&S.j!=='patata'||sent===k){el.innerHTML=`<div class="wait esp"><h2>${yo<0?'Estás de público':'¡Hecho!'}</h2>${listosH()}</div>`;bindRx();ready();return}
-  let ul=0,tl;const x={...ctx(),el,vivo:()=>f===ficha,ms:()=>Math.max(0,dl-Date.now()),
+  let ul=0,tl;const x={...ctx(),get S(){return S},el,vivo:()=>f===ficha,ms:()=>Math.max(0,dl-Date.now()),
     live:v=>{if(solo)return;const n=Date.now();clearTimeout(tl);const va=()=>{ul=Date.now();R?.presence({l:v})?.catch(()=>{})};n-ul>350?va():tl=setTimeout(()=>f===ficha&&va(),360)},
     accion:a=>{R?.presence({a2:a})?.catch(()=>{});const p=P.get(me.id);if(p)p.ac=a;if(host)hostTick()},dibujo:d=>{R?.presence({d})?.catch(()=>{});const p=P.get(me.id);if(p)p.d=d},
     fin:v=>{if(sent===k||f!==ficha||yo<0)return;sent=k;mine={k,v,x:0};R?.presence({g:mine})?.catch(()=>{});navigator.vibrate?.(25);espera();if(host)setTimeout(()=>S?.ph==='jugar'&&hostTick(),30)}};
@@ -322,7 +323,7 @@ function jugar(){
 function ver(){
   const G=J[S.j],v=S.hist[S.r].map(o=>o.v),pt=ptsR(S.r),tot=totals(),last=S.r+1>=S.deck.length,mx=Math.max(...pt.map(o=>o.p));pon3(G.c);
   const ord=S.pl.map((_,i)=>i).sort((a,b)=>pt[b].p-pt[a].p);
-  app.innerHTML=`<section class="rev j-${S.j}"><h2 style="text-align:center;font-size:26px">${G.n}</h2>${G.ver?G.ver.call(G,ctx(),v):''}
+  app.innerHTML=`<section class="rev j-${S.j}"><h2 style="text-align:center;font-size:26px">${doble(S.r)?'¡Puntos dobles!':G.n}</h2>${G.ver?G.ver.call(G,ctx(),v):''}
   <div class="rows">${ord.map((i,j)=>`<div class="row ${pt[i].p===mx&&mx>0?'win':''}" style="animation-delay:${.9+j*.15}s">${im('p_'+S.pl[i].a)}<div><b>${esc(S.pl[i].n)}</b><p>${esc(pt[i].t)}</p></div><div class="pt">${pt[i].p?'+'+pt[i].p:0}<small>${tot[i]} en total</small></div></div>`).join('')}</div>${solo?'':rxH()}<div id="nx"></div></section>`;
   bindRx();nextBtn(last);const kk=key,yo=seat();setTimeout(()=>{if(key!==kk)return;if(mx>0&&(solo||pt[yo]?.p===mx)){snd.win();party()}else snd.cash();document.querySelectorAll('.row').forEach((e,j)=>coins($('.rev h2'),e.querySelector('.pt'),Math.min(6,pt[ord[j]].p)))},1300);
 }
