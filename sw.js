@@ -1,4 +1,4 @@
-const C='aojo-8',B=['./','index.html','juego.js','catalogo.js','dibujos.js','voz.js','feria.js','libre.js','lib/peerjs.min.js','lib/qrcode.js','lib/confetti.js','lib/jsQR.js','lib/bowlby.woff2','lib/rubik.woff2','video/intro.mp4','video/final.mp4','video/clavado.mp4','audio/menu.mp3','audio/pensar.mp3','audio/feria.mp3','audio/vozf.mp3'];
+const C='aojo-9',B=['./','index.html','juego.js','catalogo.js','dibujos.js','voz.js','feria.js','libre.js','lib/peerjs.min.js','lib/qrcode.js','lib/confetti.js','lib/jsQR.js','lib/bowlby.woff2','lib/rubik.woff2','video/intro.mp4','video/final.mp4','video/clavado.mp4','audio/menu.mp3','audio/pensar.mp3','audio/feria.mp3','audio/vozf.mp3'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(B)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 // primero la red, para que los cambios lleguen; sin conexión, lo guardado

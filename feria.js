@@ -141,6 +141,68 @@ subasta:{n:'Subasta a ciegas',lema:'Puja por cajas sin saber qué llevan',reglas
  puntos(v,x){const s=this.saldos(x),o=this.gana(v,s),[,no,va]=this.caja(x),fin=x.r===x.S.deck.length-1;return v.map((_,i)=>{const q=s[i]-(o.g===i?o.m:0),e=fin?Math.floor(q/25):0;return{p:(o.g===i?va:0)+e,t:(o.g===i?`Pagó ${o.m} por ${no}`:o.p[i]?`Pujó ${o.p[i]}`:'No pujó')+(fin?`. Le sobran ${q}`:'')}})},
  ver(x,v){const s=this.saldos(x),o=this.gana(v,s),[ic,no,va]=this.caja(x),mx=Math.max(1,o.m);if(va<-2)setTimeout(()=>x.bum(),900);return`<div class="abre ${va>0?'bueno':va<0?'malo':''}"><div class="rayos"></div>${im('boxx',150,'cj')}${im(ic,120,'dentro')}</div><h2 class="gran">Había ${no}<small>${this.vale(va)}</small></h2><div class="pujas">${x.pl.map((p,i)=>`<div class="${i===o.g?'gana':''}">${im('p_'+p.a,40)}<i style="--w:${o.p[i]/mx*100}%;animation-delay:${.2+i*.12}s"></i><b>${o.p[i]}</b></div>`).join('')}</div>${o.g<0?`<p class="toca">${o.m?'Empate arriba: nadie se la lleva':'Nadie ha pujado'}</p>`:''}`}},
 
+pesa:{n:'¿Qué pesa más?',lema:'Dos cosas, una balanza y mucho morro',reglas:'Salen dos cosas y tocas la que más pesa. Acertar vale 2 puntos, el más rápido se lleva 1 más y, a partir de tres aciertos seguidos, otro por la racha.',c:['#0e6f5c','#fff','#ffd21c'],ic:'balanza',min:1,t:12,rondas:7,mus:'pensar',nuevo:1,siempre:true,
+ // nombre;dibujo;kilos | nombre;dibujo;kilos (pesos habituales, con margen de sobra entre los dos)
+ Q:`Un millón de euros en billetes de 50;billete;18|Una bola de bolos de las gordas;bolos;7.2
+El aire que cabe en un salón;aire;90|Un labrador;perro;32
+Una nube de buen tiempo;nube;500000|Un avión jumbo vacío;avion;180000
+La Estatua de la Libertad;liber;204000|La Estación Espacial Internacional;satel;420000
+Un rinoceronte blanco;rino;2300|Un coche pequeño;coche;1100
+Un piano de cola de concierto;piano;480|Un león;leon;190
+Un oso polar macho;polar;450|Un gorila macho;gorila;160
+La Copa del Mundo de fútbol;trophy;6.2|Un gato;cat;4.2
+Un traje de paseo espacial;astro;127|Una oveja;oveja;70
+El corazón de una ballena azul;ballena;180|Una Vespa;vespa;100
+Un huevo de avestruz;egg;1.4|Un balón de baloncesto;baske;0.6
+Tu cerebro;cerebro;1.4|Un vaso de leche;leche;0.45
+Cien gallinas;gallina;200|Un caballo;caballo;500
+Un tiranosaurio;trex;8000|Un autobús urbano vacío;bus;12000
+Una ballena azul;ballena;140000|Quince elefantes africanos;eleph;90000
+Un millón de abejas;bee;100|Un cerdo adulto;cerdo;250
+Mil monedas de un euro;coin;7.5|Un recién nacido;bebe;3.3
+Una sandía grande;sandia;8|Una guitarra eléctrica;guitar;3.5
+Una tortuga gigante de Galápagos;tortuga;220|Un corredor de maratón;corre;62
+La campana del Big Ben;campana;13700|Un elefante africano;eleph;6000
+Un cocodrilo marino macho;coco;450|Un león;leon;190
+Un Fórmula 1 con su piloto;racing;800|Un piano de cola de concierto;piano;480
+Un cohete Saturno V lleno;rocket;2900000|La torre Eiffel;eiffel;10100000
+El Titanic;ship;52000000|La torre Eiffel;eiffel;10100000
+El agua de una piscina olímpica;nada;2500000|La Estación Espacial Internacional;satel;420000
+Un camello;camello;500|Una cebra;cebra;300
+Un cisne;cisne;11|Un águila real;aguila;4.5
+Un pingüino emperador;peng;30|Un cisne;cisne;11
+Un ratón;raton;0.02|Una pelota de tenis;tenis;0.058
+Un murciélago común;murci;0.005|Una moneda de un euro;coin;0.0075
+Un erizo;erizo;0.8|Un balón de fútbol;futbol;0.43
+Una ardilla roja;ardilla;0.3|Un plátano;platano;0.15
+Una espada medieval;espada;1.2|Un violín;violin;0.45
+Un premio Óscar;cine;3.85|Un ordenador portátil;laptop;1.5
+La corona del rey de Inglaterra;crown;2.2|Un balón de baloncesto;baske;0.6
+Una bañera llena de agua;banera;200|Un oso panda;panda;105
+Trescientos huevos de gallina;egg;18|Un perro salchicha;dog;8
+Cien móviles;phone;19|Una bola de bolos de las gordas;bolos;7.2
+Un tiburón blanco;tibu;1000|Un caballo;caballo;500
+Un hipopótamo;hipo;1500|Un toro de lidia;toro;520
+Un tractor de los grandes;tractor;7000|Dos coches pequeños;coche;2200
+Un elefante recién nacido;eleph;100|Un corredor de maratón;corre;62
+Una jirafa recién nacida;jirafa;65|Un labrador;perro;32
+Los huesos de una persona;hueso;10|Un gato;cat;4.2
+Un canguro recién nacido;cangu;0.001|Una moneda de un euro;coin;0.0075
+Un koala;koala;9|Un perezoso;pereza;4.5
+Un rinoceronte blanco;rino;2300|Un hipopótamo;hipo;1500
+Mil pelotas de ping-pong;pingp;2.7|Un balón de fútbol;futbol;0.43
+Un rinoceronte blanco;rino;2300|Un Fórmula 1 con su piloto;racing;800`.split('\n').map(l=>l.split('|').map(o=>{const[n,i,k]=o.split(';');return{n,i,k:+k}})),
+ par(x,r=x.r){const p=baraja(x.raiz(),this.Q)[r%this.Q.length];return x.azar0('f'+r)()<.5?p:[p[1],p[0]]},
+ kg:k=>k<1?`${coma(k*1000,k<.01?k*1000%1?1:0:0)} gramos`:k>=1000?`${(k/1000).toLocaleString('es-ES',{maximumFractionDigits:1})} toneladas`:`${k.toLocaleString('es-ES',{maximumFractionDigits:1})} kilos`,
+ // al cruzar por la balanza, el lado que pesa baja
+ balanza(p,fin,pie){const g=p[0].k>p[1].k?0:1;return`<div class="bal ${fin?'cae'+g:''}"><div class="pie"></div><div class="viga"></div>${p.map((o,i)=>`<div class="lado l${i}"><i class="hilo"></i><${fin?'div':'button'} class="plato ${fin?i===g?'gana':'pierde':''}" data-i="${i}" ${fin?'':`aria-label="${o.n}"`}>${im(o.i)}</${fin?'div':'button'}><b>${o.n}</b>${fin?`<em>${this.kg(o.k)}</em>`:''}<span class="quien">${pie?pie(i):''}</span></div>`).join('')}</div>`},
+ play(x){const p=this.par(x),t0=performance.now();let s=-1;x.el.innerHTML=`<h2 class="gran">¿Qué pesa más?</h2>${this.balanza(p)}`;
+  if(x.seat>=0)$a(x.el,'.lado').forEach((l,i)=>l.onclick=()=>{if(s>=0)return;s=i;l.classList.add('sel');$e(x.el,'.bal').classList.add('ya');x.snd.lock();x.fin([i,Math.round(performance.now()-t0)])});
+  return{fuera:()=>null}},
+ ok(x,a,r){const p=this.par(x,r);return!!a&&p[a[0]]?.k===Math.max(p[0].k,p[1].k)},
+ puntos(v,x){const t=v.filter(a=>this.ok(x,a,x.r)).map(a=>a[1]),mi=Math.min(...t);return v.map((a,i)=>{if(!this.ok(x,a,x.r))return{p:0,t:a?'Se fue al otro plato':'No eligió'};let ra=1;for(let k=x.r-1;k>=0&&this.ok(x,x.S.hist[k][i].v,k);k--)ra++;const f=v.length>1&&a[1]===mi;return{p:2+(f?1:0)+(ra>2?1:0),t:`${coma(a[1]/1000,1)} s${f?', el más rápido':''}${ra>2?`. Racha de ${ra}`:''}`}})},
+ ver(x,v){[0,1,2].forEach(i=>x.tone(300-i*70,.12,.5+i*.12,'triangle',.18));return this.balanza(this.par(x),true,i=>v.map((a,k)=>a&&a[0]===i?im('p_'+x.pl[k].a,34):'').join(''))}},
+
 crono:{n:'Reloj ciego',lema:'Páralo justo a tiempo, sin verlo',reglas:'El reloj arranca y a los dos segundos se tapa. Páralo cuando creas que ha llegado al tiempo que pide.',c:['#ffd21c','#1b1210','#fffdf6'],ic:'clock',min:1,t:15,rondas:5,mus:'',
  play(x){const obj=(8+ent(x.rng,0,10))*500;let t0=0,fin=false,raf;
   x.el.innerHTML=`<p class="pide">Páralo en <b>${coma(obj/1000)}</b> segundos</p><div class="esfera"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="94" fill="#1b1210"/><circle cx="100" cy="100" r="82" fill="#fffdf6"/>${Array.from({length:60},(_,i)=>`<rect x="98.500" y="21" width="3" height="${i%5?5:12}" fill="#1b1210" transform="rotate(${i*6} 100 100)"/>`).join('')}<g class="aguja"><path d="M97 116h6l-1-86h-4z" fill="#e5281b"/></g><circle cx="100" cy="100" r="8" fill="#1b1210"/></svg><b class="cifra">0,00</b><div class="telon"><i></i><i></i></div></div><button class="gordo" disabled>Parar</button>`;
@@ -271,5 +333,5 @@ torre:{n:'La torre',lema:'Apila sin que se caiga',reglas:'Toca para soltar cada 
  puntos:v=>{const r=rango(v);return v.map((a,i)=>({p:a?r[i]:0,t:a?a===1?'1 piso':`${a} pisos`:'Ni un piso'}))},
  ver:(x,v)=>`<div class="torres">${x.pl.map((p,i)=>`<div>${im('p_'+p.a,44)}<i style="height:${8+(v[i]||0)/Math.max(8,...v)*150}px;animation-delay:${.3+i*.2}s"></i><b>${v[i]||0}</b></div>`).join('')}</div>`}
 };
-return{J,ORDEN:['ojo','impostor','trola','atraco','subasta','crono','camaleon','intruso','estampida','eco','telepatia','patata','garabato','luz','torre'],im};
+return{J,ORDEN:['ojo','impostor','trola','atraco','subasta','pesa','crono','camaleon','intruso','estampida','eco','telepatia','patata','garabato','luz','torre'],im};
 })();
