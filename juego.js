@@ -94,6 +94,7 @@ store(SS,'aojo-id',me.id);
 let S=null,mode='',host=false,code='',R=null,P=new Map(),hostId='',hostSeen=0,joined=0;
 let conf={n:5,t:30,c:'mix',j:'ojo',nr:0},vivos=[],cargando=false,solo=false;
 let dl=0,key='',typed='',dbl=false,sent='',L=null,lastTick=0,seenRx=new Map(),wantCode='',off=()=>{};
+const VER=10;let avisada=false,sola=false;                      // versión: avisa si algún móvil tiene una vieja
 const save=()=>store(LS,'aojo-yo',{n:me.n,a:me.a});
 
 /* ---------- reglas ---------- */
@@ -149,7 +150,7 @@ function pub(){if(mode==='net'){R?.presence({s:wire(S)})?.catch(()=>{});if(!solo
 function phase(ph,left){S.ph=ph;S.left=left||0;dl=Date.now()+left*1000;pub()}
 let vista=false;
 function start(){
-  const j=conf.j,G=J[j];
+  const j=conf.j,G=J[j];if(!S.e)S.e=2;
   if(j!=='ojo'){const n=G.vueltas?G.vueltas(S.pl.length):conf.nr||G.rondas;S={...S,j,gid:rid(4),r:0,hist:[],deck:Array(n).fill(0),t:G.t,b:null};G.inicio?.(S,S.pl.length);return phase('count',5)}
   S={...S,j,gid:rid(4),r:0,hist:[],deck:pick(),t:conf.t,b:null};
   if(mode==='local')L={turn:0,g:[],ready:false};
@@ -196,11 +197,11 @@ async function enter(c,asHost,old){
   solo=false;code=c;mode='net';wait('Abriendo la sala '+c+'…');
   const lob=await roomP;
   if(!lob)return noNet();
-  try{R=await lob.join('aojo-'+c.toLowerCase())}
+  try{const r=await lob.join('aojo-'+c.toLowerCase());if(code!==c||R){r.leave();return}R=r}
   catch(e){return e?.code==='not_permitted'||e?.code==='not_granted'?noNet():(toast('No se ha podido entrar. Prueba otra vez.'),home())}
   host=asHost;P=new Map();hostId='';joined=Date.now();hostSeen=Date.now();mine=null;sent='';
   if(asHost){solo=false;S=old||{j:conf.j,cp:{},b:null,e:1,ph:'lobby',gid:'',r:0,left:0,t:30,pl:[{...me}],deck:[],hist:[],info:''};if(old){S.e++;dl=Date.now()+S.left*1000}hostId=me.id}else S=null;
-  R.presence({id:me.id,n:me.n,a:me.a,g:null,rx:null,s:asHost?wire(S):null}).catch(()=>{});
+  R.presence({v:VER,id:me.id,n:me.n,a:me.a,g:null,rx:null,s:asHost?wire(S):null}).catch(()=>{});
   const u=R.onPeers(c=>sync(c.peers),()=>{toast('Se ha cortado la conexión con la sala.');home()});
   off=()=>{u();R?.leave().catch(()=>{});R=null};
   if(asHost)pub();else store(SS,'aojo-sala',c),view();
@@ -213,6 +214,9 @@ function sync(peers){
     if(q.s&&!p.sameTab){const s=clean(q.s);if(s&&(!best||s.e>best.s.e||s.e===best.s.e&&o.id<best.id))best={s,id:o.id}}
   }
   P=m;
+  for(const p of peers){const q=p.presence;if(!q||p.isMe||q.id===me.id||avisada||(+q.v||0)===VER)continue;avisada=true;
+    if((+q.v||0)>VER&&!AOJO?.app&&!store(SS,'aojo-act')){store(SS,'aojo-act',1);location.reload();return}
+    toast((+q.v||0)>VER?'Tu versión es vieja. Cierra el juego y vuelve a abrirlo.':`${String(q.n||'Alguien').slice(0,12)} tiene la versión vieja: que cierre el juego y vuelva a abrirlo.`)}
   for(const[id,q]of m)if(q.rx?.t&&seenRx.get(id)!==q.rx.t){if(seenRx.has(id)&&id!==me.id)fly(q.rx.e);seenRx.set(id,q.rx.t)}else if(!seenRx.has(id))seenRx.set(id,0);
   if(best&&host&&(best.s.e>S.e||best.s.e===S.e&&best.id<me.id)){host=false;R.presence({s:null}).catch(()=>{})}
   if(!host&&best){
@@ -235,7 +239,7 @@ const react=e=>{fly(e);snd.key();if(mode==='net')R?.presence({rx:{e,t:Date.now()
 /* ---------- pantallas ---------- */
 const act=h=>{for(const[k,f]of Object.entries(h)){const e=document.getElementById(k);if(e)e.onclick=f}};
 function checkName(){me.n=me.n.trim().slice(0,12);if(me.n)return true;home();toast('Primero, ponte un nombre.');$('#nick').focus();return false}
-function quit(){voff();parar();vista=false;solo=false;off();off=()=>{};S=null;mode='';host=false;L=null;code='';store(SS,'aojo-host',null);store(SS,'aojo-sala',null);home()}
+function quit(){voff();parar();vista=false;solo=false;off();off=()=>{};S=null;mode='';host=false;L=null;code='';sola=false;store(SS,'aojo-host',null);store(SS,'aojo-sala',null);home()}
 const caseta=(j,i,vt='')=>{const G=J[j];return`<button class="cas ${i?'':'ancha'}" data-j="${j}" style="--c:${G.c[0]};--o:${G.c[1]};animation-delay:${i*.05}s"><span class="toldo"></span>${G.nuevo?'<span class="nue">Nuevo</span>':''}${im(G.ic)}<span class="tx2"><b>${G.n}</b><small>${G.lema}</small></span><span class="votos">${vt}</span></button>`};
 const casetas=()=>`<div class="casetas">${ORDEN.map((j,i)=>caseta(j,i)).join('')}</div>`;
 const abre=f=>{const c=$('.casetas');if(c)c.onclick=e=>{const b=e.target.closest('.cas');if(b){snd.key();f(b.dataset.j)}}};
@@ -294,9 +298,9 @@ const seatsH=()=>[0,1,2,3].map(i=>{const p=S.pl[i];return p?`<div class="seat on
 function lobby(){
   if(host&&!Object.keys(S.cp||{}).length)voz('qr');
   pon3(['#14205c','#fffdf6','#ffd21c']);const link=PAGE+'#sala-'+code;let q='';if(host)try{q=qr(link)}catch{}
-  app.innerHTML=`<section class="lob"><header><h2 style="font-size:28px">${host?'Escanea y entra':'Ya estás dentro'}</h2><button class="txt" id="bk">Salir</button></header>
+  app.innerHTML=`<section class="lob"><header><h2 style="font-size:28px">${sola?'Esperando a los demás':host?'Escanea y entra':'Ya estás dentro'}</h2><button class="txt" id="bk">Salir</button></header>
   <div class="ent">${host?`<div class="tag2">${q}</div>`:''}<div><small>Sala</small><div class="code">${esc(code)}</div>${host?'<button class="txt" id="cp">Copiar enlace</button>':''}</div></div>
-  <div class="seats">${seatsH()}</div><h2 style="font-size:24px;margin-top:6px">${host?'Elige caseta':'Vota una caseta'}</h2><p style="margin-top:-12px" id="tip">${host?'Toca una para ver las reglas y empezar.':seat()<0?'La sala está llena: verás la partida de público.':'Empieza cuando lo diga '+esc(nameOf(hostId))+'.'}</p>${casetas()}${host?'':rxH()}</section>`;
+  <div class="seats">${seatsH()}</div><h2 style="font-size:24px;margin-top:6px">${host?'Elige caseta':'Vota una caseta'}</h2><p style="margin-top:-12px" id="tip">${sola?'Aún no hay nadie más en la sala '+esc(code)+'. Entrarán aquí en cuanto abran el juego. Si no, revisa el código.':host?'Toca una para ver las reglas y empezar.':seat()<0?'La sala está llena: verás la partida de público.':'Empieza cuando lo diga '+esc(nameOf(hostId))+'.'}</p>${casetas()}${host?'':rxH()}</section>`;
   bindRx();abre(j=>{if(host)hoja(j);else{const b=P.get(me.id)?.vt===j?'':j;R?.presence({vt:b||null})?.catch(()=>{});snd.lock()}});
   act({bk:quit,cp:()=>navigator.clipboard.writeText(link).then(()=>toast('Copiado.'),()=>toast(link))});
 }
@@ -415,7 +419,9 @@ function view(){
   if(['reveal','ver'].includes(S.ph)&&!!$('#go')!==host)nextBtn();
 }
 setInterval(()=>{
-  if(!S){if(mode==='net'&&key==='noS'&&Date.now()-joined>9000){const h=$('h2');if(h)h.textContent='No hay nadie en la sala '+code+'. ¿Está abierta en el otro móvil?'}return}
+  // nadie contesta: abre la sala igualmente y espera dentro. Si vuelve quien la creó, vuelve a mandar él (e=0 siempre cede)
+  if(!S){if(mode==='net'&&key==='noS'&&R&&Date.now()-joined>5000){host=true;sola=true;hostId=me.id;S={j:conf.j,cp:{},b:null,e:0,ph:'lobby',gid:'',r:0,left:0,t:30,pl:[{...me}],deck:[],hist:[],info:''};pub()}return}
+  if(sola&&(!host||S.pl.length>1||S.ph!=='lobby')){sola=false;if(S.ph==='lobby'){key='';view()}}
   if(host)hostTick();else if(mode==='net')heir();
   if(S?.ph==='jugar'){const l=Math.max(0,dl-Date.now()),b=$('.bar');if(b){const s=Math.ceil(l/1000);b.firstChild.style.transform=`scaleX(${Math.min(1,l/(S.t*1000))})`;$('#sec').textContent=s;b.classList.toggle('hot',s<=5);if(s<=5&&s>0&&s!==lastTick&&inst&&!J[S.j].oculta){lastTick=s;snd.tick()}if(!l&&sent!==gk())$('#arena')?.fuera?.()}}
   if(S?.ph==='guess'&&(mode==='net'||L?.ready)){
@@ -440,8 +446,8 @@ $('#qrf').onchange=async e=>{
 };
 /* ---------- arranque ---------- */
 const fromHash=()=>/^#sala-([A-Z]{4})$/i.exec(location.hash)?.[1].toUpperCase()||'';
-addEventListener('hashchange',()=>{const c=fromHash();if(c&&c!==code){wantCode=c;if(!mode)home()}});
-wantCode=fromHash();home();
+addEventListener('hashchange',()=>{const c=fromHash();if(c&&c!==code){wantCode=c;mode?quit():home();if(me.n)enter(c,false)}});
+wantCode=fromHash();if(wantCode&&store(SS,'aojo-host')?.code!==wantCode)store(SS,'aojo-host',null);home();
 const oh=store(SS,'aojo-host'),os=store(SS,'aojo-sala');
-if(oh?.code&&oh.s&&me.n){const s=clean(oh.s);if(s)enter(oh.code,true,s)}else if(os&&me.n&&(!wantCode||wantCode===os))enter(os,false);
+if(oh?.code&&oh.s&&me.n){const s=clean(oh.s);if(s)enter(oh.code,true,s)}else if(os&&me.n&&(!wantCode||wantCode===os))enter(os,false);else if(wantCode&&me.n)enter(wantCode,false);
 }
