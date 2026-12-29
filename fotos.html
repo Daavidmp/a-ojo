@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fotos de A ojo</title>
 <style>body{margin:0;padding:18px;background:#14205c;color:#fffdf6;font:600 14px/1.3 Rubik,system-ui,sans-serif}h1{font-size:26px;margin:0 0 6px}#g{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:16px}a{color:inherit;text-decoration:none;background:#fffdf6;color:#1b1210;border-radius:12px;padding:7px;display:block}img{width:100%;height:84px;object-fit:contain;display:block;margin-bottom:5px}.mal{background:#ff7fb0}</style></head><body>
-<h1>Fotos de los productos</h1><p>Toca una para ver su autor y su licencia en Wikimedia Commons u Open Food Facts. <span id="n"></span></p><div id="g"></div>
+<h1>Fotos de los productos</h1><p>Toca una para ver su autor y su licencia en Wikimedia Commons u Open Food Facts. <span id="n"></span></p><p>Los trasteros de la subasta son escenas propias con modelos 3D de <a style="display:inline;padding:2px 6px" href="https://github.com/Daavidmp/a-ojo#readme" target="_blank" rel="noopener">estos autores</a> (Khronos glTF Sample Assets, CC BY 4.0 y CC0).</p><div id="g"></div>
 <script src="catalogo.js"></script><script>
 // de pocas en pocas, para no saturar los servidores de las fotos
 let ok=0,mal=[],k=0;const g=document.getElementById('g'),n=document.getElementById('n'),pon=()=>n.textContent=`Cargadas ${ok} de ${CAT.length}.`+(mal.length?' Sin cargar: '+mal.join(', '):'');

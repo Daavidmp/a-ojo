@@ -94,7 +94,7 @@ store(SS,'aojo-id',me.id);
 let S=null,mode='',host=false,code='',R=null,P=new Map(),hostId='',hostSeen=0,joined=0;
 let conf={n:5,t:30,c:'mix',j:'ojo',nr:0},vivos=[],cargando=false,solo=false;
 let dl=0,key='',typed='',dbl=false,sent='',L=null,lastTick=0,seenRx=new Map(),wantCode='',off=()=>{};
-const VER=10;let avisada=false,sola=false;                      // versión: avisa si algún móvil tiene una vieja
+const VER=11;let avisada=false,sola=false;                      // versión: avisa si algún móvil tiene una vieja
 const save=()=>store(LS,'aojo-yo',{n:me.n,a:me.a});
 
 /* ---------- reglas ---------- */
@@ -130,13 +130,13 @@ function clean(s){                           // lo que llega de otro móvil no e
     const r=num(s.r,0,Math.max(0,deck.length-1))|0;
     if(s.ph!=='lobby'&&!deck.length||['reveal','ver','end'].includes(s.ph)&&!hist[r])return null;
     const cp={};for(const[k,v]of Object.entries(s.cp||{}).slice(0,12))cp[k.slice(0,20)]=num(v,0,999);
-    return{j,cp,b:s.b?{h:num(s.b.h,0,3)|0,q:num(s.b.q,0,1e5)|0,t:(Array.isArray(s.b.t)?s.b.t:[]).slice(0,4).map(t=>String(t).slice(0,40)),v:(Array.isArray(s.b.v)?s.b.v:[]).slice(0,4).map(n=>num(n,0,99)|0)}:null,e:num(s.e,0,1e6),ph:s.ph,gid:String(s.gid||'').slice(0,8),r,left:num(s.left,0,99),t:num(s.t,5,90),pl,deck,hist,info:String(s.info||'').slice(0,80)};
+    return{j,cp,b:s.b?{h:num(s.b.h,0,3)|0,q:num(s.b.q,0,1e5)|0,t:(Array.isArray(s.b.t)?s.b.t:[]).slice(0,4).map(t=>String(t).slice(0,40)),v:(Array.isArray(s.b.v)?s.b.v:[]).slice(0,4).map(n=>num(n,0,1e5)|0)}:null,e:num(s.e,0,1e6),ph:s.ph,gid:String(s.gid||'').slice(0,8),r,left:num(s.left,0,99),t:num(s.t,5,90),pl,deck,hist,info:String(s.info||'').slice(0,80)};
   }catch{return null}
 }
 const wire=s=>({...s,hist:s.hist.map(h=>h.map(o=>[o.v,o.x]))});
 const semilla=s=>{let h=1779033703;for(const c of s){h=Math.imul(h^c.charCodeAt(0),3432918353);h=h<<13|h>>>19}return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
 // lo que ve un juego: azar compartido, jugadores y formas de responder
-const ctx=(r=S.r)=>({S,r,pl:S.pl,seat:seat(),rng:semilla(S.gid+'-'+r),raiz:()=>semilla(S.gid),azar:k=>semilla(S.gid+'-'+r+k),azar0:k=>semilla(S.gid+k),ms:()=>dl-Date.now(),peer:i=>P.get(S.pl[i]?.id),esc,snd,tone,toast,bum:()=>{voz('bum');for(let i=0;i<6;i++)tone(90-i*9,.5,i*.04,'sawtooth',.12)}});
+const ctx=(r=S.r)=>({S,r,pl:S.pl,seat:seat(),rng:semilla(S.gid+'-'+r),raiz:()=>semilla(S.gid),azar:k=>semilla(S.gid+'-'+r+k),azar0:k=>semilla(S.gid+k),ms:()=>dl-Date.now(),peer:i=>P.get(S.pl[i]?.id),esc,snd,tone,toast,voz:k=>voz(k),bum:()=>{voz('bum');for(let i=0;i<6;i++)tone(90-i*9,.5,i*.04,'sawtooth',.12)}});
 const doble=r=>!['ojo','garabato','subasta'].includes(S.j)&&S.deck.length>1&&r===S.deck.length-1;
 const ptsR=r=>{if(S.j==='ojo')return points(prod(S.deck[r]).p,S.hist[r]);const p=J[S.j].puntos(S.hist[r].map(o=>o.v),ctx(r));return doble(r)?p.map(o=>({...o,p:o.p*2})):p};
 const totals=()=>{const t=S.pl.map(()=>0);S.hist.forEach((h,r)=>ptsR(r).forEach((o,i)=>t[i]+=o.p));return t};
@@ -325,11 +325,11 @@ function jugar(){
   el.fuera=G.etapas?()=>inst?.tarde?.():()=>x.fin(inst?.fuera?.()??null);inst=G.play.call(G,x);
 }
 function ver(){
-  const G=J[S.j],v=S.hist[S.r].map(o=>o.v),pt=ptsR(S.r),tot=totals(),last=S.r+1>=S.deck.length,mx=Math.max(...pt.map(o=>o.p));pon3(G.c);
+  const G=J[S.j],v=S.hist[S.r].map(o=>o.v),pt=ptsR(S.r),tot=totals(),last=S.r+1>=S.deck.length,mx=Math.max(...pt.map(o=>o.p)),de=G.demora?.(ctx(),v)||0,U=G.uni?' '+G.uni:'';pon3(G.c);
   const ord=S.pl.map((_,i)=>i).sort((a,b)=>pt[b].p-pt[a].p);
   app.innerHTML=`<section class="rev j-${S.j}"><h2 style="text-align:center;font-size:26px">${doble(S.r)?'¡Puntos dobles!':G.n}</h2>${G.ver?G.ver.call(G,ctx(),v):''}
-  <div class="rows">${ord.map((i,j)=>`<div class="row ${pt[i].p===mx&&mx>0?'win':''}" style="animation-delay:${.9+j*.15}s">${im('p_'+S.pl[i].a)}<div><b>${esc(S.pl[i].n)}</b><p>${esc(pt[i].t)}</p></div><div class="pt">${pt[i].p>0?'+'+pt[i].p:String(pt[i].p).replace('-','−')}<small>${String(tot[i]).replace('-','−')} en total</small></div></div>`).join('')}</div>${solo?'':rxH()}<div id="nx"></div></section>`;
-  bindRx();nextBtn(last);const kk=key,yo=seat();setTimeout(()=>{if(key!==kk)return;if(mx>0&&(solo||pt[yo]?.p===mx)){snd.win();party()}else snd.cash();document.querySelectorAll('.row').forEach((e,j)=>coins($('.rev h2'),e.querySelector('.pt'),Math.max(0,Math.min(6,pt[ord[j]].p))))},1300);
+  <div class="rows">${ord.map((i,j)=>`<div class="row ${pt[i].p===mx&&mx>0?'win':''}" style="animation-delay:${de/1000+.9+j*.15}s">${im('p_'+S.pl[i].a)}<div><b>${esc(S.pl[i].n)}</b><p>${esc(pt[i].t)}</p></div><div class="pt">${pt[i].p>0?'+'+pt[i].p:String(pt[i].p).replace('-','−')}${U}<small>${String(tot[i]).replace('-','−')}${U} en total</small></div></div>`).join('')}</div>${solo?'':rxH()}<div id="nx"></div></section>`;
+  bindRx();$('#nx').style.animation=`up .3s ${de/1000}s both`;nextBtn(last);const kk=key,yo=seat();setTimeout(()=>{if(key!==kk)return;if(mx>0&&(solo||pt[yo]?.p===mx)){snd.win();party()}else snd.cash();document.querySelectorAll('.row').forEach((e,j)=>coins($('.rev h2'),e.querySelector('.pt'),Math.max(0,Math.min(6,pt[ord[j]].p))))},1300+de);
 }
 function count(){if(S.j!=='ojo'){const G=J[S.j];pon3(G.c);voz('g_'+S.j);
   app.innerHTML=`<section class="full regla">${im(G.ic,150)}<h2 style="font-size:40px">${G.n}</h2><p>${G.reglas}</p><div class="gira"><i></i></div></section>`;[3,4].forEach(t=>setTimeout(()=>S?.ph==='count'&&tone(t===4?880:520,.16),t*1000));return}
@@ -398,7 +398,7 @@ function podium(){
   let ojo=null;if(S.j==='ojo')S.hist.forEach((h,r)=>h.forEach((g,i)=>{const p=prod(S.deck[r]);if(g.v!=null){const e=Math.abs(g.v-p.p)/p.p;if(!ojo||e<ojo.e)ojo={e,i,p}}}));
   const H=['170px','120px','84px','56px'],slots=o.length>3?[2,0,1,3]:o.length>2?[1,0,2]:o.map((_,i)=>i);
   app.innerHTML=`<section class="end"><h2 style="text-align:center;font-size:clamp(30px,9vw,52px)">${solo?t[0]+' puntos':ties.length>1?'¡Empate!':esc(S.pl[o[0]].n)+(S.j==='ojo'?' tiene buen ojo':' gana en '+J[S.j].n)}</h2>
-  <div class="pod" style="grid-template-columns:repeat(${o.length},1fr)">${slots.map(j=>{const i=o[j],k=pos(i);return`<div class="p${k}">${k?'':`<div class="cr">${im('crown')}</div>`}<img class="a" src="${IMG['p_'+S.pl[i].a]}" alt=""><div>${esc(S.pl[i].n)}</div><div class="bl" style="height:${H[k]};animation-delay:${.9-k*.3}s">${t[i]}<small>${t[i]===1?'punto':'puntos'}</small></div></div>`}).join('')}</div>
+  <div class="pod" style="grid-template-columns:repeat(${o.length},1fr)">${slots.map(j=>{const i=o[j],k=pos(i);return`<div class="p${k}">${k?'':`<div class="cr">${im('crown')}</div>`}<img class="a" src="${IMG['p_'+S.pl[i].a]}" alt=""><div>${esc(S.pl[i].n)}</div><div class="bl" style="height:${H[k]};animation-delay:${.9-k*.3}s">${t[i]}<small>${J[S.j]?.uni==='€'?'euros':t[i]===1?'punto':'puntos'}</small></div></div>`}).join('')}</div>
   ${S.j==='ojo'?`<div class="tk"><h2>Ticket de la partida</h2><ul>${S.deck.map((d,r)=>{const p=prod(d),h=S.hist[r];if(!h)return'';const w=points(p.p,h).findIndex(x=>x.w);return`<li><span>${esc(p.n)}</span><b>${eur(p.p)}</b>${w<0?'<span></span>':`<img src="${IMG['p_'+S.pl[w].a]}" alt="Ganó ${esc(S.pl[w].n)}">`}</li>`}).join('')}</ul>
   <p style="display:flex;justify-content:space-between;font-weight:800;font-size:18px"><span>Todo el carrito</span><span>${eur(Math.round(S.deck.reduce((a,d)=>a+prod(d).p,0)*100)/100)}</span></p>${ojo?`<p style="margin-top:12px">La apuesta más fina: <b>${esc(S.pl[ojo.i].n)}</b> con ${esc(ojo.p.n)}, a un ${(ojo.e*100).toLocaleString('es-ES',{maximumFractionDigits:1})} % del precio.</p>`:''}</div>`:''}${!solo&&mode==='net'?`<div class="marca"><h2>Marcador de la verbena</h2>${S.pl.map((p,i)=>i).sort((a,b)=>(S.cp[S.pl[b].id]||0)-(S.cp[S.pl[a].id]||0)).map(i=>`<p>${im('p_'+S.pl[i].a,34)}<b>${esc(S.pl[i].n)}</b><span>${im('trophy',24)}${S.cp[S.pl[i].id]||0}</span></p>`).join('')}</div>`:''}
   ${mode==='net'&&!solo?rxH():''}<div class="acts">${host?'<button class="btn" id="re">Otra vez</button>'+(solo||mode==='local'?'':'<button class="btn w" id="ve">Elegir otra caseta</button>'):`<p style="text-align:center;font-weight:700">${esc(nameOf(hostId))} elige la siguiente</p>`}<button class="txt" id="bk">Salir</button></div></section>`;
