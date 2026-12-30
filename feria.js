@@ -9,7 +9,32 @@ const rango=v=>v.map(x=>x==null?0:TAB[v.length][v.filter(y=>y!=null&&y>x).length
 const coma=(n,d=2)=>n.toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
 const llano=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,'').replace(/^(un|una|el|la|los|las|unos|unas) /,'').trim();
 // quién ha respondido ya en esta etapa: su acción, null si falta, undefined si se ha ido
-const etapa=(x,e)=>x.pl.map((_,i)=>{const q=x.peer(i);return q?q.ac&&q.ac.q===x.r*100+e?q.ac:null:undefined});
+const etapa=(x,e,b=100)=>x.pl.map((_,i)=>{const q=x.peer(i);return q?q.ac&&q.ac.q===x.r*b+e?q.ac:null:undefined});
+const gente=(x,e,b,t)=>`${etapa(x,e,b).filter(Boolean).length} de ${x.pl.length} ${t}`;
+// lienzo a pantalla completa para los juegos de acción
+const spr={},sp=k=>spr[k]??=Object.assign(new Image(),{src:IMG[k]});
+const dib=(c,k,X,Y,s,r=0)=>{const i=sp(k);if(!i.complete||!i.naturalWidth)return;c.save();c.translate(X,Y);if(r)c.rotate(r);c.drawImage(i,-s/2,-s/2,s,s);c.restore()};
+function lienzo(x,cab){
+  x.el.innerHTML=`<p class="cuenta">${cab}</p><div class="obra"><canvas></canvas><div class="vecinos">${x.pl.map((p,i)=>i===x.seat?'':`<span data-i="${i}">${im('p_'+p.a,30)}<b>0</b></span>`).join('')}</div></div>`;
+  const cv=$e(x.el,'canvas'),R=cv.parentNode.getBoundingClientRect(),dp=Math.min(2,devicePixelRatio||1),W=R.width,H=R.height,c=cv.getContext('2d');cv.width=W*dp;cv.height=H*dp;c.scale(dp,dp);let fin=false;
+  const pt=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.x)*W/r.width,y:(e.clientY-r.y)*H/r.height}};
+  return{c,W,H,n:$e(x.el,'.cuenta b'),para:()=>fin=true,red:f=>x.pl.forEach((p,i)=>{const b=$e(x.el,`.vecinos [data-i="${i}"] b`);if(b){const v=+x.peer(i)?.l||0;b.textContent=typeof f==='function'?f(v):v}}),
+    toca:h=>{if(x.seat<0)return;cv.onpointerdown=e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch{}h.ini(pt(e))};cv.onpointermove=e=>h.mue(pt(e));cv.onpointerup=cv.onpointercancel=()=>h.fin()},
+    bucle:f=>{let p=performance.now();const g=t=>{if(fin||!x.vivo())return;const d=Math.max(0,Math.min(34,t-p));p=t;f(d,t);requestAnimationFrame(g)};requestAnimationFrame(g)}}}
+// pizarra para dibujar con el dedo; el dibujo viaja como texto corto
+function pizarra(h,w,al,cb,toast){
+  const G=J.garabato;h.insertAdjacentHTML('beforeend',`<canvas class="lienzo libre" width="${w}" height="${al}" style="aspect-ratio:${w}/${al}" aria-label="Lienzo para dibujar"></canvas><div class="tintas">${G.COL.map((c,i)=>`<button data-c="${i}" aria-label="Color ${i+1}" aria-pressed="${!i}" style="--p:${c}"></button>`).join('')}<button data-c="u" class="tx">Deshacer</button><button data-c="x" class="tx">Borrar</button></div>`);
+  const cv=$e(h,'canvas');let d='',col=0,ult='',on=false,tm=0,z,no=false;const pt=e=>{const r=cv.getBoundingClientRect();return G.ALF[Math.max(0,Math.min(84,Math.round((e.clientX-r.x)/r.width*84)))]+G.ALF[Math.max(0,Math.min(84,Math.round((e.clientY-r.y)/r.width*84)))]};
+  const manda=()=>{clearTimeout(z);const n=Date.now();if(n-tm>500){tm=n;cb(d)}else z=setTimeout(()=>{tm=Date.now();cb(d)},500)};
+  cv.onpointerdown=e=>{if(no)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch{}if(d.length>3600)return toast('Se acabó la tinta. Borra algo.');on=true;ult=pt(e);d+=(d?';':'')+col+ult;G.traza(cv,d);manda()};
+  cv.onpointermove=e=>{if(!on||no||d.length>3700)return;const p=pt(e);if(p!==ult){ult=p;d+=p;G.traza(cv,d);manda()}};cv.onpointerup=cv.onpointercancel=()=>{on=false;manda()};
+  $e(h,'.tintas').onclick=e=>{const b=e.target.closest('button');if(!b||no)return;const c=b.dataset.c;if(c==='x')d='';else if(c==='u')d=d.split(';').slice(0,-1).join(';');else{col=+c;$a(h,'.tintas [data-c]').forEach(o=>o.setAttribute('aria-pressed',o===b));return}G.traza(cv,d);manda()};
+  return{para:()=>{no=true;clearTimeout(z);cb(d)}}}
+// pinta en pantalla los dibujos de cada jugador: <canvas data-tr="asiento">
+const trazos=x=>{const f=()=>document.querySelectorAll('canvas[data-tr]').forEach(c=>J.garabato.traza(c,x.peer(+c.dataset.tr)?.d));setTimeout(f,60);setTimeout(f,900)};
+// acciones rápidas: se mandan las últimas, por si alguna se pierde por el camino
+const manos=x=>{let n=x.r*1000,h='';return u=>{n++;h=(h+u).slice(-36);x.accion({q:n,to:0,m:h})}};
+const lee=(x,mem,i,L)=>{const a=x.peer(i)?.ac;if(!a||!a.m||Math.floor(a.q/1000)!==x.r)return[];let u=mem['u'+i]??x.r*1000;if(a.q<u)u=x.r*1000;const k=Math.min(a.q-u,Math.floor(a.m.length/L));mem['u'+i]=a.q;return k>0?a.m.slice(-k*L).match(new RegExp(`.{${L}}`,'g')):[]};
 const TONO=[392,494,587,784,988,1175];
 // regla con el blanco en el centro y cada jugador donde cayó
 const regla=(x,err,txt,tope)=>`<div class="rul dia"><div class="ln"></div><div class="blanco"></div>${err.map((e,i)=>[e,i]).filter(o=>o[0]!=null).sort((a,b)=>a[0]-b[0]).map(([e,i],j)=>`<div class="pin" style="left:${50+Math.max(-1,Math.min(1,e/tope))*42}%;animation-delay:${.3+j*.35}s"><i style="height:${[10,72,134,196][j%4]}px"></i><div style="bottom:${[7,69,131,193][j%4]}px">${im('p_'+x.pl[i].a)}<span>${txt[i]}</span></div></div>`).join('')}</div>`;
@@ -268,7 +293,7 @@ estampida:{n:'Estampida',lema:'¿Cuántos han pasado?',reglas:'Los animales cruz
  NOM:{duck:['patos','ninguno'],cat:['gatos'],dog:['perros'],bird:['pájaros'],eleph:['elefantes'],peng:['pingüinos'],bee:['abejas'],trex:['dinosaurios']},
  datos(x){const e=baraja(x.rng,Object.keys(this.NOM)).slice(0,3),n=[ent(x.rng,5,9+x.r*2),ent(x.rng,3,8),ent(x.rng,3,8)];return{e,n}},
  play(x){const{e,n}=this.datos(x);let v=5;const L=baraja(x.rng,e.flatMap((a,i)=>Array(n[i]).fill(a)));
-  x.el.innerHTML=`<div class="prado"><div class="sol"></div><div class="col1"></div><div class="col2"></div></div>`;const p=$e(x.el,'.prado'),W=p.clientWidth,D=5200;
+  x.el.innerHTML=`<div class="prado"><div class="sol"></div><i class="nu" style="top:5%;animation-duration:19s"></i><i class="nu" style="top:16%;animation-duration:27s;scale:.7"></i><div class="col1"></div><div class="col2"></div></div>`;const p=$e(x.el,'.prado'),W=p.clientWidth,D=5200;
   L.forEach((a,i)=>{const y=ent(x.rng,20,80),iz=x.rng()<.5,re=i/L.length*(D-1700)+x.rng()*300,du=1500+x.rng()*900,s=54+(y-20)*.55,g=document.createElement('div');g.className='bicho';g.style.cssText=`top:${y}%;width:${s}px;margin-top:${-s/2}px;z-index:${y}`;g.innerHTML=im(a,'',iz===(a!=='eleph'&&a!=='bird')?'':'');if(!iz)g.firstChild.style.transform='scaleX(-1)';p.append(g);
    const[A,B]=iz?[W+20,-s-20]:[-s-20,W+20];g.animate([{transform:`translateX(${A}px)`},{transform:`translateX(${B}px)`}],{duration:du,delay:re,fill:'both'});setTimeout(()=>x.vivo()&&x.tone(130+x.rng.length*0+(i%4)*22,.05,0,'triangle',.12),re+du/2)});
   const t=setTimeout(()=>{x.snd.beep();x.el.innerHTML=`<div class="pregunta">${im(e[0],130)}<h2>¿Cuántos ${this.NOM[e[0]][0]} han pasado?</h2><div class="paso"><button aria-label="Uno menos">−</button><b>${v}</b><button aria-label="Uno más">+</button></div><button class="gordo">Han sido estos</button></div>`;const[a,b]=$a(x.el,'.paso button'),c=$e(x.el,'.paso b'),pon=d=>{v=Math.max(0,Math.min(40,v+d));c.textContent=v;x.snd.key()};a.onclick=()=>pon(-1);b.onclick=()=>pon(1);$e(x.el,'.gordo').onclick=()=>x.fin(v)},D+900);
@@ -362,5 +387,6 @@ torre:{n:'La torre',lema:'Apila sin que se caiga',reglas:'Toca para soltar cada 
  puntos:v=>{const r=rango(v);return v.map((a,i)=>({p:a?r[i]:0,t:a?a===1?'1 piso':`${a} pisos`:'Ni un piso'}))},
  ver:(x,v)=>`<div class="torres">${x.pl.map((p,i)=>`<div>${im('p_'+p.a,44)}<i style="height:${8+(v[i]||0)/Math.max(8,...v)*150}px;animation-delay:${.3+i*.2}s"></i><b>${v[i]||0}</b></div>`).join('')}</div>`}
 };
-return{J,ORDEN:['ojo','impostor','trola','atraco','subasta','pesa','crono','camaleon','intruso','estampida','eco','telepatia','patata','garabato','luz','torre'],im};
+const CAT0={ojo:'coco',impostor:'risa',trola:'risa',atraco:'farol',subasta:'farol',pesa:'coco',crono:'reflejos',camaleon:'coco',intruso:'reflejos',estampida:'coco',eco:'coco',telepatia:'risa',patata:'reflejos',garabato:'risa',luz:'reflejos',torre:'reflejos'};for(const k in CAT0){J[k].cat=CAT0[k];delete J[k].nuevo}
+return{u:{$e,$a,ent,baraja,rango,coma,llano,etapa,gente,regla,lienzo,dib,pizarra,trazos,manos,lee},J,ORDEN:['ojo','impostor','trola','atraco','subasta','pesa','crono','camaleon','intruso','estampida','eco','telepatia','patata','garabato','luz','torre'],im};
 })();

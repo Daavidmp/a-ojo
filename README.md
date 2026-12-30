@@ -1,6 +1,6 @@
 # Verbena
 
-Dieciséis juegos para el móvil con hasta cuatro amigos, cada uno desde el suyo y sin cuentas. Uno de ellos, A ojo, va de adivinar el precio de productos reales.
+Cincuenta y seis juegos para el móvil con hasta cuatro amigos, cada uno desde el suyo y sin cuentas. Uno de ellos, A ojo, va de adivinar el precio de productos reales.
 
 - Jugar: https://daavidmp.github.io/a-ojo/
 - App para Android: [A-ojo.apk](https://daavidmp.github.io/a-ojo/A-ojo.apk)
