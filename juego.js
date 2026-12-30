@@ -94,7 +94,7 @@ store(SS,'aojo-id',me.id);
 let S=null,mode='',host=false,code='',R=null,P=new Map(),hostId='',hostSeen=0,joined=0;
 let conf={n:5,t:30,c:'mix',j:'ojo',nr:0},vivos=[],cargando=false,solo=false;
 let dl=0,key='',typed='',dbl=false,sent='',L=null,lastTick=0,seenRx=new Map(),wantCode='',off=()=>{};
-const VER=12;let avisada=false,sola=false;                      // versión: avisa si algún móvil tiene una vieja
+const VER=13;let avisada=false,sola=false;                      // versión: avisa si algún móvil tiene una vieja
 const save=()=>store(LS,'aojo-yo',{n:me.n,a:me.a});
 
 /* ---------- reglas ---------- */
@@ -130,7 +130,7 @@ function clean(s){                           // lo que llega de otro móvil no e
     const r=num(s.r,0,Math.max(0,deck.length-1))|0;
     if(s.ph!=='lobby'&&!deck.length||['reveal','ver','end'].includes(s.ph)&&!hist[r])return null;
     const cp={};for(const[k,v]of Object.entries(s.cp||{}).slice(0,12))cp[k.slice(0,20)]=num(v,0,999);
-    return{j,cp,b:s.b?{h:num(s.b.h,0,9)|0,q:num(s.b.q,0,1e5)|0,t:(Array.isArray(s.b.t)?s.b.t:[]).slice(0,6).map(t=>String(t).slice(0,40)),v:(Array.isArray(s.b.v)?s.b.v:[]).slice(0,40).map(n=>num(n,0,1e5)|0)}:null,e:num(s.e,0,1e6),ph:s.ph,gid:String(s.gid||'').slice(0,8),r,left:num(s.left,0,99),t:num(s.t,5,90),pl,deck,hist,info:String(s.info||'').slice(0,80)};
+    return{j,cp,b:s.b?{h:num(s.b.h,0,9)|0,q:num(s.b.q,0,1e5)|0,t:(Array.isArray(s.b.t)?s.b.t:[]).slice(0,6).map(t=>String(t).slice(0,40)),v:(Array.isArray(s.b.v)?s.b.v:[]).slice(0,40).map(n=>num(n,0,1e5)|0),...(typeof s.b.m==='string'&&s.b.m.length<3000&&/^[\w\[\]{}",:.-]*$/.test(s.b.m)?{m:s.b.m}:{})}:null,e:num(s.e,0,1e6),ph:s.ph,gid:String(s.gid||'').slice(0,8),r,left:num(s.left,0,99),t:num(s.t,5,90),pl,deck,hist,info:String(s.info||'').slice(0,80)};
   }catch{return null}
 }
 const wire=s=>({...s,hist:s.hist.map(h=>h.map(o=>[o.v,o.x]))});
@@ -168,7 +168,7 @@ function hostTick(){
   if(S.ph==='count'&&now>=dl)return phase(S.j==='ojo'?'guess':'jugar',S.t);
   if(mode==='local')return;
   if(S.ph==='lobby'){
-    const keep=S.pl.filter(p=>P.has(p.id)).map(p=>{const q=P.get(p.id);return{id:p.id,n:q.n,a:q.a}});
+    const keep=S.pl.filter(p=>p.bot||P.has(p.id)).map(p=>{const q=P.get(p.id);return{id:p.id,n:q.n,a:q.a}});
     for(const[id,q]of P)if(keep.length<4&&!keep.some(p=>p.id===id))keep.push({id,n:q.n,a:q.a});
     const us=new Set;for(const p of keep){if(us.has(p.a))p.a=AV.find(a=>!us.has(a)&&!keep.some(q=>q.a===a));us.add(p.a)}
     if(JSON.stringify(keep)!==JSON.stringify(S.pl)){if(keep.length>S.pl.length){snd.lock();if(keep.length===4)voz('cuatro')}S.pl=keep;pub()}
@@ -191,7 +191,7 @@ let mine=null;
 const RT=claude=>claude?.use?Promise.race([claude.use('room').catch(()=>null),new Promise(r=>setTimeout(r,12000,null))]):Promise.resolve(null);
 const roomP=RT(self.claude);
 // practicar: la misma partida, pero sin red
-function practica(j){conf.j=j;if(!me.n.trim())me.n='Tú';solo=true;mode='net';host=true;R=null;code='';hostId=me.id;mine=null;sent='';P=new Map([[me.id,{id:me.id,n:me.n,a:me.a,g:null}]]);S={j,cp:{},b:null,e:1,ph:'lobby',gid:'',r:0,left:0,t:30,pl:[{id:me.id,n:me.n,a:me.a}],deck:[],hist:[],info:''};start()}
+function practica(j){conf.j=j;if(!me.n.trim())me.n='Tú';solo=true;mode='net';host=true;R=null;code='';hostId=me.id;mine=null;sent='';P=new Map([[me.id,{id:me.id,n:me.n,a:me.a,g:null}]]);S={j,cp:{},b:null,e:1,ph:'lobby',gid:'',r:0,left:0,t:30,pl:[{id:me.id,n:me.n,a:me.a}],deck:[],hist:[],info:''};if(J[j].bot)['Robi','Lata'].slice(0,['oca','ultima','dados'].includes(j)?2:1).forEach((n,i)=>S.pl.push({id:'bot'+i,n,a:AV.filter(a=>a!==me.a)[i*2+1],bot:1}));start()}
 async function enter(c,asHost,old){
   if(!checkName())return;
   solo=false;code=c;mode='net';wait('Abriendo la sala '+c+'…');
@@ -241,13 +241,13 @@ const act=h=>{for(const[k,f]of Object.entries(h)){const e=document.getElementByI
 function checkName(){me.n=me.n.trim().slice(0,12);if(me.n)return true;home();toast('Primero, ponte un nombre.');$('#nick').focus();return false}
 function quit(){voff();parar();vista=false;solo=false;off();off=()=>{};S=null;mode='';host=false;L=null;code='';sola=false;store(SS,'aojo-host',null);store(SS,'aojo-sala',null);home()}
 const caseta=(j,i,vt='')=>{const G=J[j];return`<button class="cas ${i?'':'ancha'}" data-j="${j}" style="--c:${G.c[0]};--o:${G.c[1]};animation-delay:${Math.min(i,9)*.05}s"><span class="toldo"></span>${G.nuevo?'<span class="nue">Nuevo</span>':''}${im(G.ic)}<span class="tx2"><b>${G.n}</b><small>${G.lema}</small></span><span class="votos">${vt}</span></button>`};
-const CATS=[['todo','Todos'],['equipo','En equipo'],['risa','Para reírse'],['farol','Farolear'],['reflejos','Reflejos'],['coco','Pensar'],['solo','Para uno']];let filtro='todo',cola=[];
-const lista=()=>ORDEN.filter(j=>filtro==='todo'||(filtro==='solo'?J[j].min<2:J[j].cat===filtro));
+const CATS=[['todo','Todos'],['mesa','De mesa'],['risa','Para reírse'],['farol','Farolear'],['reflejos','Reflejos'],['coco','Pensar'],['solo','Para uno']];let filtro='todo',cola=[];
+const lista=()=>ORDEN.filter(j=>filtro==='todo'||(filtro==='solo'?J[j].min<2||J[j].bot:J[j].cat===filtro));
 const casetas=()=>`<div class="chips" role="group" aria-label="Tipos de juego">${CATS.map(([k,n])=>`<button data-f="${k}" aria-pressed="${k===filtro}">${n}</button>`).join('')}</div><div class="casetas ${filtro==='todo'?'':'fil'}">${lista().map((j,i)=>caseta(j,filtro==='todo'?i:i+1)).join('')}</div>`;
 const abre=f=>{const c=$('.casetas');if(c)c.onclick=e=>{const b=e.target.closest('.cas');if(b){snd.key();f(b.dataset.j)}};const h=$('.chips');if(h)h.onclick=e=>{const b=e.target.closest('button');if(!b)return;filtro=b.dataset.f;snd.key();const x=h.scrollLeft,t=document.createElement('div');t.innerHTML=casetas();c.replaceWith(t.lastElementChild);h.innerHTML=t.firstElementChild.innerHTML;h.scrollLeft=x;abre(f);view.votos?.()}};
-const azar=()=>{const n=mode==='net'&&S?.ph==='lobby'?S.pl.length:1,L=ORDEN.filter(j=>J[j].min<=Math.max(n,1));return L[Math.random()*L.length|0]};
+const azar=()=>{const n=mode==='net'&&S?.ph==='lobby'?S.pl.length:1,L=ORDEN.filter(j=>J[j].min<=n||mode!=='net'&&J[j].bot);return L[Math.random()*L.length|0]};
 // torneo: cinco casetas seguidas, una de cada tipo si se puede
-function torneo(){const n=S.pl.length,L=ORDEN.filter(j=>J[j].min<=n&&j!=='ojo').sort(()=>Math.random()-.5),o=[];for(const c of ['reflejos','risa','coco','farol','equipo']){const j=L.find(q=>J[q].cat===c&&!o.includes(q));if(j)o.push(j)}for(const j of L)if(o.length<5&&!o.includes(j))o.push(j);cola=o.sort(()=>Math.random()-.5);S.cp={};sigue()}
+function torneo(){const n=S.pl.length,L=ORDEN.filter(j=>J[j].min<=n&&j!=='ojo'&&!J[j].largo).sort(()=>Math.random()-.5),o=[];for(const c of ['reflejos','risa','coco','farol','mesa']){const j=L.find(q=>J[q].cat===c&&!o.includes(q));if(j)o.push(j)}for(const j of L)if(o.length<5&&!o.includes(j))o.push(j);cola=o.sort(()=>Math.random()-.5);S.cp={};sigue()}
 function sigue(){const j=cola.shift();conf.j=j;conf.nr=J[j].rondas?Math.max(1,Math.min(3,J[j].rondas-1)):0;start()}
 function fuegos(){const c=$('#fue');if(!c||still)return;const W=c.width=c.clientWidth,H=c.height=c.clientHeight,x=c.getContext('2d');let p=[],t0=0,pv=0;const CO=['#ffd21c','#ff7fb0','#2fb8ff','#ff8a00','#fffdf6'];
   const f=t=>{if(!c.isConnected)return;const d=Math.min(40,t-pv);pv=t;if(t>t0){t0=t+1100+Math.random()*1700;const X=W*(.12+Math.random()*.76),Y=H*(.18+Math.random()*.38),k=CO[Math.random()*5|0];for(let i=0;i<34;i++){const a=i/34*6.283,v=.05+Math.random()*.05;p.push({x:X,y:Y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:0,k})}}
@@ -265,7 +265,7 @@ function hoja(j){
   if(j!=='ojo'&&!G.vueltas)conf.nr=conf.nr&&hoja.u===j?conf.nr:G.rondas;hoja.u=j;
   const ro=G.rondas?[...new Set([Math.max(1,G.rondas-2),G.rondas,G.rondas+3])]:0;
   d.innerHTML=`<div class="fic" role="dialog" aria-label="${G.n}" style="--c:${G.c[0]};--o:${G.c[1]}"><div class="cab"><span class="toldo"></span>${im(G.ic)}<h2>${G.n}</h2></div><div class="cu"><p>${j==='ojo'?'Sale un producto con su foto real y cada uno pone su precio. El más cercano gana 3 puntos y el segundo, 1. Si caes en la franja del 10 %, 2 más. Si lo clavas, 4 más.':G.reglas}</p>${j==='ojo'?settings():ro?`<div class="set" id="setb"><div><b>Rondas</b><div class="seg">${ro.map(k=>`<button data-r="${k}" aria-pressed="${k===conf.nr}">${k}</button>`).join('')}</div></div></div>`:''}
-  ${enSala?`<button class="btn" id="st" ${n<G.min?'disabled':''}>${n<G.min?`Hacen falta ${G.min===3?'tres':'dos'} jugadores`:n===1?'Jugar solo':'Jugar los '+['','','dos','tres','cuatro'][n]}</button>`:`<button class="btn" id="cr">Crear sala y jugar</button><div class="two">${G.min<2?'<button class="btn w" id="pr">Practicar solo</button>':''}${j==='ojo'?'<button class="btn w" id="lo">Un solo móvil</button>':''}</div>`}<button class="txt" id="ce">Cerrar</button></div></div>`;
+  ${enSala?`<button class="btn" id="st" ${n<G.min?'disabled':''}>${n<G.min?`Hacen falta ${G.min===3?'tres':'dos'} jugadores`:n===1?'Jugar solo':'Jugar los '+['','','dos','tres','cuatro'][n]}</button>`:`<button class="btn" id="cr">Crear sala y jugar</button><div class="two">${G.min<2?'<button class="btn w" id="pr">Practicar solo</button>':G.bot?'<button class="btn w" id="pr">Jugar contra la máquina</button>':''}${j==='ojo'?'<button class="btn w" id="lo">Un solo móvil</button>':''}</div>`}<button class="txt" id="ce">Cerrar</button></div></div>`;
   document.body.append(d);const ci=()=>d.remove();d.onclick=e=>{if(e.target===d)ci()};if(j==='ojo')bindSet();else{const b=$('#setb');if(b)b.onclick=e=>{const x=e.target.closest('[data-r]');if(!x)return;conf.nr=+x.dataset.r;snd.key();b.querySelectorAll('[data-r]').forEach(o=>o.setAttribute('aria-pressed',o===x))}}
   if(!enSala)voz('g_'+j);
   act({ce:ci,cr:()=>{ci();enter(rid(4),true)},pr:()=>{ci();practica(j)},lo:()=>{ci();localForm()},st:()=>{if(S?.ph!=='lobby'||S.pl.length<G.min)return;ci();start()}});
@@ -403,12 +403,12 @@ function podium(){
   theme(1);const t=totals(),o=S.pl.map((_,i)=>i).sort((a,b)=>t[b]-t[a]),pos=i=>t.filter(v=>v>t[i]).length,ties=o.filter(i=>t[i]===t[o[0]]);
   let ojo=null;if(S.j==='ojo')S.hist.forEach((h,r)=>h.forEach((g,i)=>{const p=prod(S.deck[r]);if(g.v!=null){const e=Math.abs(g.v-p.p)/p.p;if(!ojo||e<ojo.e)ojo={e,i,p}}}));
   const H=['170px','120px','84px','56px'],slots=o.length>3?[2,0,1,3]:o.length>2?[1,0,2]:o.map((_,i)=>i);
-  app.innerHTML=`<section class="end"><h2 style="text-align:center;font-size:clamp(30px,9vw,52px)">${solo?t[0]+' puntos':J[S.j].coop?`${t[0]} ${t[0]===1?'punto':'puntos'} entre todos`:ties.length>1?'¡Empate!':esc(S.pl[o[0]].n)+(S.j==='ojo'?' tiene buen ojo':' gana en '+J[S.j].n)}</h2>
+  app.innerHTML=`<section class="end"><h2 style="text-align:center;font-size:clamp(30px,9vw,52px)">${solo&&S.pl.length<2?t[0]+' puntos':J[S.j].coop?`${t[0]} ${t[0]===1?'punto':'puntos'} entre todos`:ties.length>1?'¡Empate!':esc(S.pl[o[0]].n)+(S.j==='ojo'?' tiene buen ojo':' gana en '+J[S.j].n)}</h2>
   <div class="pod" style="grid-template-columns:repeat(${o.length},1fr)">${slots.map(j=>{const i=o[j],k=pos(i);return`<div class="p${k}">${k?'':`<div class="cr">${im('crown')}</div>`}<img class="a" src="${IMG['p_'+S.pl[i].a]}" alt=""><div>${esc(S.pl[i].n)}</div><div class="bl" style="height:${H[k]};animation-delay:${.9-k*.3}s">${t[i]}<small>${J[S.j]?.uni==='€'?'euros':t[i]===1?'punto':'puntos'}</small></div></div>`}).join('')}</div>
   ${S.j==='ojo'?`<div class="tk"><h2>Ticket de la partida</h2><ul>${S.deck.map((d,r)=>{const p=prod(d),h=S.hist[r];if(!h)return'';const w=points(p.p,h).findIndex(x=>x.w);return`<li><span>${esc(p.n)}</span><b>${eur(p.p)}</b>${w<0?'<span></span>':`<img src="${IMG['p_'+S.pl[w].a]}" alt="Ganó ${esc(S.pl[w].n)}">`}</li>`}).join('')}</ul>
   <p style="display:flex;justify-content:space-between;font-weight:800;font-size:18px"><span>Todo el carrito</span><span>${eur(Math.round(S.deck.reduce((a,d)=>a+prod(d).p,0)*100)/100)}</span></p>${ojo?`<p style="margin-top:12px">La apuesta más fina: <b>${esc(S.pl[ojo.i].n)}</b> con ${esc(ojo.p.n)}, a un ${(ojo.e*100).toLocaleString('es-ES',{maximumFractionDigits:1})} % del precio.</p>`:''}</div>`:''}${!solo&&mode==='net'?`<div class="marca"><h2>Marcador de la verbena</h2>${S.pl.map((p,i)=>i).sort((a,b)=>(S.cp[S.pl[b].id]||0)-(S.cp[S.pl[a].id]||0)).map(i=>`<p>${im('p_'+S.pl[i].a,34)}<b>${esc(S.pl[i].n)}</b><span>${im('trophy',24)}${S.cp[S.pl[i].id]||0}</span></p>`).join('')}</div>`:''}
   ${mode==='net'&&!solo?rxH():''}<div class="acts">${host&&cola.length&&!solo?`<button class="btn" id="si">Siguiente juego: ${J[cola[0]].n}</button><button class="btn w" id="ve">Dejar el torneo</button>`:host?'<button class="btn" id="re">Otra vez</button>'+(solo||mode==='local'?'':'<button class="btn w" id="ve">Elegir otra caseta</button>'):`<p style="text-align:center;font-weight:700">${esc(nameOf(hostId))} elige la siguiente</p>`}<button class="txt" id="bk">Salir</button></div></section>`;
-  bindRx();act({si:()=>{S.pl=S.pl.filter(p=>P.has(p.id));while(cola.length&&J[cola[0]].min>S.pl.length)cola.shift();cola.length?sigue():phase('lobby',0)},re:()=>{if(mode==='local')return localForm();S.pl=S.pl.filter(p=>P.has(p.id));conf.j=S.j;if(S.pl.length<J[S.j].min)return phase('lobby',0);start()},ve:()=>{cola=[];S.pl=S.pl.filter(p=>P.has(p.id));S.deck=[];S.hist=[];phase('lobby',0)},bk:quit});
+  bindRx();act({si:()=>{S.pl=S.pl.filter(p=>p.bot||P.has(p.id));while(cola.length&&J[cola[0]].min>S.pl.length)cola.shift();cola.length?sigue():phase('lobby',0)},re:()=>{if(mode==='local')return localForm();S.pl=S.pl.filter(p=>p.bot||P.has(p.id));conf.j=S.j;if(S.pl.length<J[S.j].min)return phase('lobby',0);start()},ve:()=>{cola=[];S.pl=S.pl.filter(p=>p.bot||P.has(p.id));S.deck=[];S.hist=[];phase('lobby',0)},bk:quit});
   snd.win();setTimeout(()=>key.startsWith('end')&&[0,1,2].forEach(i=>setTimeout(party,i*450,{origin:{x:.2+i*.3,y:.45}})),1300);
 }
 /* ---------- pintar ---------- */
@@ -429,7 +429,7 @@ setInterval(()=>{
   if(!S){if(mode==='net'&&key==='noS'&&R&&Date.now()-joined>5000){host=true;sola=true;hostId=me.id;S={j:conf.j,cp:{},b:null,e:0,ph:'lobby',gid:'',r:0,left:0,t:30,pl:[{...me}],deck:[],hist:[],info:''};pub()}return}
   if(sola&&(!host||S.pl.length>1||S.ph!=='lobby')){sola=false;if(S.ph==='lobby'){key='';view()}}
   if(host)hostTick();else if(mode==='net')heir();
-  if(S?.ph==='jugar'){const l=Math.max(0,dl-Date.now()),b=$('.bar');if(b){const s=Math.ceil(l/1000);b.firstChild.style.transform=`scaleX(${Math.min(1,l/(S.t*1000))})`;$('#sec').textContent=s;b.classList.toggle('hot',s<=5);if(s<=5&&s>0&&s!==lastTick&&inst&&!J[S.j].oculta){lastTick=s;snd.tick()}if(!l&&sent!==gk())$('#arena')?.fuera?.()}}
+  if(S?.ph==='jugar'){const l=Math.max(0,dl-Date.now()),b=$('.bar');if(b){const s=Math.ceil(l/1000);b.firstChild.style.transform=`scaleX(${Math.min(1,l/(S.t*1000))})`;$('#sec').textContent=s;b.classList.toggle('hot',s<=5&&!inst?.callado?.());if(s<=5&&s>0&&s!==lastTick&&inst&&!J[S.j].oculta&&!inst.callado?.()){lastTick=s;snd.tick()}if(!l&&sent!==gk())$('#arena')?.fuera?.()}}
   if(S?.ph==='guess'&&(mode==='net'||L?.ready)){
     const l=Math.max(0,dl-Date.now()),b=$('.bar');if(!b)return;const s=Math.ceil(l/1000);
     b.firstChild.style.transform=`scaleX(${Math.min(1,l/(S.t*1000))})`;$('#sec').textContent=s;b.classList.toggle('hot',s<=5);
